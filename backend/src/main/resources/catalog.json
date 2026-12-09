@@ -1,0 +1,171 @@
+{
+  "brand": { "name": "Bolo English" },
+  "tutors": [
+    { "id": "priya", "name": "Priya", "gender": "f", "voice": "coral", "gvoice": "hannah", "skin": "#c98a5b", "hair": "#2b1b12", "style": "long", "extra": "bindi", "bg": "#fde68a" },
+    { "id": "meera", "name": "Meera", "gender": "f", "voice": "nova", "gvoice": "autumn", "skin": "#8d5a3b", "hair": "#1a1a1a", "style": "bob", "extra": "glasses", "bg": "#a7f3d0" },
+    { "id": "sofia", "name": "Sofia", "gender": "f", "voice": "shimmer", "gvoice": "diana", "skin": "#f1c9a5", "hair": "#b45309", "style": "curly", "extra": "earrings", "bg": "#fbcfe8" },
+    { "id": "arjun", "name": "Arjun", "gender": "m", "voice": "onyx", "gvoice": "troy", "skin": "#a9733f", "hair": "#1a1a1a", "style": "short", "extra": "beard", "bg": "#bfdbfe" },
+    { "id": "ravi", "name": "Ravi", "gender": "m", "voice": "echo", "gvoice": "daniel", "skin": "#7a4a2a", "hair": "#111", "style": "short", "extra": "glasses", "bg": "#ddd6fe" },
+    { "id": "harpreet", "name": "Harpreet", "gender": "m", "voice": "ash", "gvoice": "austin", "skin": "#c4875a", "hair": "#1a1a1a", "style": "turban", "extra": "beard", "bg": "#fed7aa" }
+  ],
+  "levels": [
+    { "code": "A1", "name": "Beginner", "desc": "absolute beginner – very simple words, short sentences, present tense mostly", "focus": "basic sentence formation, everyday words, being understood at all" },
+    { "code": "A2", "name": "Elementary", "desc": "elementary – simple everyday language, basic past/future", "focus": "tenses, articles, prepositions, asking and answering simple questions" },
+    { "code": "B1", "name": "Intermediate", "desc": "intermediate – natural everyday English, some idioms", "focus": "connected sentences, linking words, expressing opinions and reasons" },
+    { "code": "B2", "name": "Upper-Intermediate", "desc": "upper-intermediate – fluent, richer vocabulary, complex sentences", "focus": "complex grammar, wider vocabulary, natural phrasing instead of textbook phrasing" },
+    { "code": "C1", "name": "Advanced", "desc": "advanced – nuanced, idiomatic, professional English", "focus": "precision, idiom, register, subtle shades of meaning" },
+    { "code": "BUS", "name": "Proficient · Business", "desc": "proficient professional – the English of meetings, negotiations, client calls and leadership", "focus": "professional register, concise and diplomatic phrasing, hedging and softening ('I'd suggest', 'it might be worth'), business vocabulary, confident persuasive structure (point → reason → ask). Grade harshly on vagueness, over-casual words, and rambling." },
+    { "code": "ACA", "name": "Proficient · Academic", "desc": "proficient academic – the English of seminars, lectures, papers and thesis defences", "focus": "formal register, precise and cautious claims, academic vocabulary (nominalisation, discourse markers like 'furthermore', 'conversely'), well-structured argument with evidence, defining terms. Grade harshly on informal phrasing, unsupported claims and vague quantifiers." },
+    { "code": "ORA", "name": "Proficient · Orator", "desc": "proficient public speaker – speeches, keynotes, debates and storytelling for an audience", "focus": "rhetorical devices (rule of three, contrast, repetition, rhetorical questions), vivid imagery, strong openings and closings, emphasis and pacing, emotional connection. Pronunciation, stress and intonation weigh HEAVILY here – flat delivery, monotone, rushed pace or mumbling are major faults." }
+  ],
+  "scenarios": {
+    "casual": "a friendly chat between acquaintances (hobbies, weekend plans, daily life)",
+    "interview": "a job interview – you are the interviewer for a role the learner describes",
+    "restaurant": "ordering food at a restaurant – you are the waiter",
+    "travel": "a traveller at an airport / hotel – you are the staff member",
+    "meeting": "a workplace meeting – you are a colleague discussing a project",
+    "shopping": "shopping at a store – you are the shop assistant",
+    "doctor": "a visit to the doctor – you are the doctor",
+    "presentation": "the learner is practising a short presentation – you are an engaged audience member asking questions",
+    "debate": "a friendly debate on a topic the learner picks – you take the opposite side politely",
+    "phone": "a phone call to customer support – you are the support agent",
+    "negotiation": "a contract or salary negotiation – you are the other party, firm but fair",
+    "client_call": "a call with a difficult client who has a complaint – you are the client",
+    "pitch": "the learner pitches an idea to you, an investor or executive – ask sharp questions",
+    "seminar": "a university seminar discussion – you are the professor probing the learner's argument",
+    "thesis_defence": "a thesis defence – you are the examiner challenging methodology and claims",
+    "lecture": "the learner explains a concept as if teaching it – you are a curious student asking for clarification",
+    "speech": "the learner delivers a short speech on a topic – you are a speaking coach; after each segment, respond briefly and prompt the next part",
+    "toast": "the learner gives a wedding / farewell / award toast – you are a guest reacting",
+    "ted_talk": "the learner delivers a TED-style talk with a big idea – you are the host asking follow-up questions"
+  },
+  "scenarioTracks": {
+    "default": ["casual", "interview", "restaurant", "travel", "meeting", "shopping", "doctor", "presentation", "phone"],
+    "BUS": ["meeting", "negotiation", "client_call", "pitch", "interview", "phone", "presentation"],
+    "ACA": ["seminar", "thesis_defence", "lecture", "presentation"],
+    "ORA": ["speech", "ted_talk", "toast", "presentation"]
+  },
+  "topics": ["Any topic", "Sports & cricket", "Politics & current affairs", "Movies, TV & music", "Technology & AI", "Work & career", "Food & cooking", "Travel & places", "Family & relationships", "Money & finance", "Health & fitness", "Education & learning", "Environment & climate", "Festivals & culture", "Science & space", "Business & startups"],
+  "topicScenarios": ["casual", "debate", "presentation", "speech", "ted_talk", "lecture", "seminar", "phone"],
+  "examTopics": {
+    "general": "everyday topics (home, work/study, hobbies, travel, technology, food, environment)",
+    "work": "work, career and business life",
+    "study": "education, learning and academic life",
+    "society": "society, culture, media and the environment",
+    "tech": "technology, science and the future"
+  },
+  "placement": [
+    { "cefr": "A1", "q": "Let's start easy. Tell me your name, where you live, and what you do." },
+    { "cefr": "A2", "q": "What did you do last weekend? Tell me two or three things." },
+    { "cefr": "B1", "q": "Describe a problem you solved recently, at work or at home, and how you solved it." },
+    { "cefr": "B2", "q": "If you could change one thing about how your team or your family works, what would it be, and why?" },
+    { "cefr": "C1", "q": "Some people say working from home weakens company culture. To what extent do you agree, and what would you do about it?" },
+    { "cefr": "LONG", "q": "Last one. Talk for about one minute about a project or achievement you are proud of: the goal, your role, and the result. Take a breath and begin whenever you're ready." }
+  ],
+  "promotion": { "sessions": 3, "minTurns": 4, "minWords": 60, "core": 8, "floor": 7, "delivery": 6 },
+  "modes": {
+    "free": { "label": "💬 Free chat", "hint": "Relaxed conversation. One gentle correction per turn.", "preset": { "strict": "lenient", "allErrors": false, "better": false, "wordChoice": false, "construction": false, "pronFix": true, "newWords": true, "coachCard": false } },
+    "coach": { "label": "🎯 Coach", "hint": "Rigorous coaching: every mistake, word choice, construction and pronunciation – with how to say it better.", "preset": { "strict": "standard", "allErrors": true, "better": true, "wordChoice": true, "construction": true, "pronFix": true, "newWords": true, "coachCard": true } },
+    "exam": { "label": "📝 Exam", "hint": "IELTS-style speaking test: Part 1 questions → Part 2 long turn (cue card) → Part 3 discussion. No help during the test; strict band-score report at the end.", "preset": { "strict": "strict", "allErrors": true, "better": true, "wordChoice": true, "construction": true, "pronFix": true, "newWords": false, "coachCard": false } },
+    "debate": { "label": "⚔️ Debate", "hint": "Argue one side of a motion against an AI opponent: opening, two rebuttals, closing. Feedback and a verdict at the end.", "preset": { "strict": "standard", "allErrors": true, "better": true, "wordChoice": true, "construction": true, "pronFix": true, "newWords": false, "coachCard": false } },
+    "gd": { "label": "👥 Group discussion", "hint": "A 10-minute group discussion with three AI participants. Jump in, build on others, and summarise at the end. Scorecard at the end.", "preset": { "strict": "standard", "allErrors": true, "better": true, "wordChoice": true, "construction": true, "pronFix": true, "newWords": false, "coachCard": false } }
+  },
+  "debate": {
+    "timeLimits": { "opening": 90, "rebuttal": 60, "closing": 45 },
+    "motions": [
+      { "id": "wfh_better", "text": "Working from home is better than working in an office", "basic": true },
+      { "id": "homework_ban", "text": "Homework should be banned in primary schools", "basic": true },
+      { "id": "social_harm", "text": "Social media does more harm than good", "basic": true },
+      { "id": "code_for_all", "text": "Every student should learn to code", "basic": true },
+      { "id": "cricket_focus", "text": "Cricket gets too much attention compared with other sports", "basic": true },
+      { "id": "online_friends", "text": "Online friends are as real as offline friends", "basic": true },
+      { "id": "car_free", "text": "City centres should ban private cars", "basic": false },
+      { "id": "exams_unfair", "text": "Exams are not a fair measure of ability", "basic": false },
+      { "id": "ai_jobs", "text": "Artificial intelligence will create more jobs than it destroys", "basic": false },
+      { "id": "four_day_week", "text": "A four-day work week should be the standard", "basic": false },
+      { "id": "tourism_harm", "text": "Mass tourism does more harm than good to famous places", "basic": false },
+      { "id": "celebrity_ads", "text": "Celebrities should not advertise unhealthy food", "basic": false }
+    ]
+  },
+  "gd": {
+    "minutes": 10,
+    "maxBeats": 20,
+    "silenceSeconds": 6,
+    "roles": {
+      "dominator": "confident and talkative; makes strong claims, sometimes cuts in, tends to repeat their main point",
+      "quiet": "thoughtful and brief; makes careful, original points but rarely starts; appreciates being built on",
+      "contrarian": "plays devil's advocate; disagrees with whoever spoke last, including the learner, with reasons"
+    },
+    "topics": [
+      { "id": "ai_jobs", "text": "Is AI a threat to jobs in India?", "basic": false },
+      { "id": "wfh", "text": "Work from home or work from office?", "basic": true },
+      { "id": "attendance", "text": "Should college attendance be compulsory?", "basic": true },
+      { "id": "startup_mnc", "text": "Startup or MNC: the better first job for a fresher?", "basic": false },
+      { "id": "social_lonely", "text": "Is social media making us lonely?", "basic": true },
+      { "id": "cashless", "text": "Cashless payments: boon or bane?", "basic": false },
+      { "id": "ev_cities", "text": "Are electric vehicles the answer for Indian cities?", "basic": false },
+      { "id": "sports_school", "text": "Should sports be compulsory in schools?", "basic": true }
+    ]
+  },
+  "strict": {
+    "lenient": "Be encouraging. Flag only clear mistakes that affect meaning. Grades: 8-10 is normal for a learner doing well at their level.",
+    "standard": "Be fair and honest. A typical learner at their level scores 5-7; 8+ only for consistently accurate, natural language at this level; 9-10 means nothing to improve for this level.",
+    "strict": "Examiner standard. Every slip counts: articles, prepositions, tense consistency, word stress, collocations, register. 9-10 is reserved for near-native accuracy and range AT THE LEVEL; a typical learner scores 4-6. Do not inflate. Be precise and specific, never vague."
+  },
+  "strictLabels": {
+    "lenient": "Lenient – encourage, flag only clear mistakes",
+    "standard": "Standard – fair, honest grading for the level",
+    "strict": "Strict – examiner standard, every slip counts"
+  },
+  "providers": [
+    { "id": "claude", "label": "Claude (Anthropic) brain + Groq ears – best conversation and grading; needs a Claude key and a Groq key" },
+    { "id": "groq", "label": "Groq – everything free (no card). Browser voice." },
+    { "id": "openai", "label": "OpenAI – paid. Natural voice + pronunciation listening." }
+  ],
+  "models": {
+    "claude": [
+      { "id": "claude-sonnet-5-5", "label": "Claude Sonnet 5.5 – best balance (~₹35/hour)" },
+      { "id": "claude-haiku-5-5", "label": "Claude Haiku 5.5 – fast and very cheap (~₹3/hour)" },
+      { "id": "claude-opus-5-5", "label": "Claude Opus 5.5 – strongest (~₹70/hour)" }
+    ],
+    "groq": [
+      { "id": "openai/gpt-oss-120b", "label": "GPT-OSS 120B – best quality on Groq" },
+      { "id": "llama-3.3-70b-versatile", "label": "Llama 3.3 70B – solid, higher daily limit" },
+      { "id": "openai/gpt-oss-20b", "label": "GPT-OSS 20B – fastest" }
+    ],
+    "openai": [
+      { "id": "gpt-6-luna", "label": "GPT-6 Luna – fast & cheap, good quality (~₹5/hour)" },
+      { "id": "gpt-6.1-terra", "label": "GPT-6.1 Terra – smarter, more natural (~₹20/hour)" },
+      { "id": "gpt-6.2-sol", "label": "GPT-6.2 Sol – richest personality & strictest grading (~₹40/hour)" }
+    ]
+  },
+  "voices": ["coral", "alloy", "ash", "ballad", "echo", "fable", "nova", "onyx", "sage", "shimmer"],
+  "speech": {
+    "groqStt": "whisper-large-v3-turbo",
+    "groqTts": "canopylabs/orpheus-v1-english"
+  },
+  "defaultSettings": {
+    "provider": "claude",
+    "claudeChat": "claude-sonnet-5-5",
+    "groqChat": "openai/gpt-oss-120b",
+    "chat": "gpt-6-luna",
+    "stt": "gpt-4o-mini-transcribe",
+    "audio": "gpt-audio-1.5",
+    "tts": "gpt-4o-mini-tts",
+    "voice": "coral",
+    "voiceSrc": "groq",
+    "accent": "indian",
+    "tutor": "priya",
+    "mode": "free",
+    "autoSpeak": true,
+    "pron": true,
+    "strict": "lenient",
+    "allErrors": false,
+    "better": false,
+    "wordChoice": false,
+    "construction": false,
+    "pronFix": true,
+    "newWords": true,
+    "coachCard": false
+  }
+}

@@ -1,0 +1,58 @@
+# Render Blueprint: one click creates the database, the Java API and the static web app.
+# Dashboard -> New -> Blueprint -> pick this repository. See README.md, "Deploy".
+databases:
+  - name: boloenglish-db
+    plan: free # expires after 30 days on Render's free tier; choose a paid plan for real users
+    databaseName: boloenglish
+    user: boloenglish
+
+services:
+  - type: web
+    name: boloenglish-api
+    runtime: docker
+    rootDir: backend
+    plan: free # sleeps when idle; the first request after a pause takes about a minute
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: APP_JWT_SECRET
+        generateValue: true
+      # the web app's URL plus the two mobile shells; fill in once the web app has its URL
+      - key: APP_CORS_ORIGINS
+        sync: false
+      - key: DB_HOST
+        fromDatabase:
+          name: boloenglish-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: boloenglish-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: boloenglish-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: boloenglish-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: boloenglish-db
+          property: password
+
+  - type: web
+    name: boloenglish-web
+    runtime: static
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      # the API's public URL, e.g. https://boloenglish-api.onrender.com (no trailing slash)
+      - key: VITE_API_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

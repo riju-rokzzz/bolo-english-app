@@ -1,0 +1,28 @@
+# backend
+backend/target/
+backend/data/
+
+# web
+web/node_modules/
+web/dist/
+web/.env
+web/.env.local
+
+# mobile shells: build output and machine-specific files
+web/android/.gradle/
+web/android/build/
+web/android/app/build/
+web/android/local.properties
+web/android/app/src/main/assets/public/
+web/android/capacitor-cordova-android-plugins/
+web/ios/App/Pods/
+web/ios/App/App/public/
+web/ios/DerivedData/
+
+# editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log

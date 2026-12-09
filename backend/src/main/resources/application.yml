@@ -1,0 +1,62 @@
+server:
+  port: ${PORT:8081}
+  compression:
+    enabled: true
+
+spring:
+  application:
+    name: boloenglish-backend
+  datasource:
+    # default: the Render Postgres database. The "prod" profile below builds its URL from DB_* variables instead.
+    # previous H2 file database (username was "sa"):
+    # url: ${SPRING_DATASOURCE_URL:jdbc:h2:file:./data/boloenglish;MODE=PostgreSQL;AUTO_SERVER=TRUE}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://dpg-dccgtqi9lscs7388b4v0-a.singapore-postgres.render.com:5432/boloenglishdb?sslmode=require}
+    username: ${SPRING_DATASOURCE_USERNAME:boloenglishuser}
+    password: ${SPRING_DATASOURCE_PASSWORD:wvjwFzXnehy3L0hzrf3E6HsDzzbk79tM}
+    hikari:
+      # the hosted database drops idle connections, so keep the pool small, ping idle
+      # connections every minute and retire each one after 10 minutes
+      maximum-pool-size: 5
+      minimum-idle: 1
+      idle-timeout: 120000
+      keepalive-time: 60000
+      max-lifetime: 600000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        # all tables live in the "boloenglish" schema; Hibernate creates the schema if it is missing
+        default_schema: boloenglish
+        hbm2ddl:
+          create_namespaces: true
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 16MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  # HMAC secret that signs login tokens. MUST be overridden in production (32+ characters).
+  jwt-secret: ${APP_JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
+  jwt-ttl-hours: ${APP_JWT_TTL_HOURS:168}
+  # origins allowed to call the API: the web app, plus the Capacitor mobile shells
+  cors-origins: ${APP_CORS_ORIGINS:http://localhost:5173,http://localhost:4173,capacitor://localhost,https://localhost,http://localhost}
+  # per user (or per IP when signed out) requests per minute on the AI and auth endpoints
+  rate-limit-per-minute: ${APP_RATE_LIMIT_PER_MINUTE:40}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}

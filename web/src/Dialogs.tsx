@@ -96,6 +96,23 @@ export function SettingsDialog({ catalog, user, settings, keys, onSave, onTestVo
         </label>
       </fieldset>
 
+      {!!catalog.languages?.length && (
+        <fieldset>
+          <legend>Your language</legend>
+          <label>
+            Show looked-up words in
+            <select value={catalog.languages.some((l) => l.id === s.myLang) ? s.myLang : 'none'} onChange={(e) => set('myLang', e.target.value)}>
+              {catalog.languages.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="exp">When you look up a word, its meaning is also given in this language. The conversation stays in English.</p>
+        </fieldset>
+      )}
+
       <fieldset>
         <legend>Evaluation</legend>
         <label>

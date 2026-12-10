@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { ApiError, api, auth, keyStore } from './api'
 import { analyzeDelivery, fluencyScore, toWav16k } from './audio'
 import { HistoryDialog, PlacementDialog, ReportDialog, SettingsDialog } from './Dialogs'
+import type { LookupRequest } from './Lookup'
 import { SidePanel } from './SidePanel'
 import type { LastTurn } from './SidePanel'
 import { RoomStrip, SpeakTimer } from './Room'
@@ -102,6 +104,9 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
   const [audioBroken, setAudioBroken] = useState(false)
   const [typed, setTyped] = useState('')
   const [controlsOpen, setControlsOpen] = useState(false)
+  // the word the learner last tapped in the chat, for the lookup card
+  const [lookup, setLookup] = useState<LookupRequest | null>(null)
+  const lookUp = useCallback((word: string, context: string) => setLookup((prev) => ({ word, context, n: (prev?.n ?? 0) + 1 })), [])
   const [dialog, setDialog] = useState<Dialog>(() => {
     const k = keyStore.get()
     return k.claude || k.groq || k.openai ? null : { type: 'settings' }
@@ -113,6 +118,8 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
   const placement = active && session.kind === 'placement'
   const exam = active && session.kind === 'practice' && session.mode === 'exam'
   const examFinished = !!session?.exam?.finished
+  // an exam and a level check promise no help: the word lookup waits until they are over
+  const lookupOff = placement || exam
   const voice = usableVoice(settings.voiceSrc, keys)
   const pronOn = settings.pron && !audioBroken && !!keys.openai
   // the debate or group discussion of the current session, if it is one
@@ -879,10 +886,21 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
               </div>
             )}
             {items.map((item) => (
-              <ChatBubble key={item.id} item={item} catalog={catalog} pronFix={settings.pronFix} />
+              <ChatBubble key={item.id} item={item} catalog={catalog} pronFix={settings.pronFix} onWord={lookupOff ? undefined : lookUp} />
             ))}
           </div>
-          <SidePanel focus={focus} last={last} turns={turns} options={feedbackOptions(settings)} pronOn={pronOn} dimmed={placement || exam || roomLive} />
+          <SidePanel
+            focus={focus}
+            last={last}
+            turns={turns}
+            options={feedbackOptions(settings)}
+            pronOn={pronOn}
+            dimmed={placement || exam || roomLive}
+            level={level}
+            lang={settings.myLang ?? 'none'}
+            lookup={lookup}
+            lookupOff={lookupOff}
+          />
         </main>
 
         <footer>
@@ -993,7 +1011,41 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
   )
 }
 
-function ChatBubble({ item, catalog, pronFix }: { item: ChatItem; catalog: Catalog; pronFix: boolean }) {
+const SENTENCE = /[^.!?]+[.!?]*\s*|[.!?]+\s*/g
+const WORD = /[A-Za-z]+(?:['’-][A-Za-z]+)*/g
+
+/** A tutor's line with every word tappable; a tap hands over the word and the sentence it stands in. */
+function Words({ text, onWord }: { text: string; onWord: (word: string, context: string) => void }) {
+  return (
+    <>
+      {(text.match(SENTENCE) ?? [text]).map((sentence, i) => {
+        const parts: ReactNode[] = []
+        let at = 0
+        for (const m of sentence.matchAll(WORD)) {
+          if (m.index > at) parts.push(sentence.slice(at, m.index))
+          parts.push(
+            <span key={m.index} className="w" onClick={() => onWord(m[0], sentence.trim())}>
+              {m[0]}
+            </span>,
+          )
+          at = m.index + m[0].length
+        }
+        parts.push(sentence.slice(at))
+        return <Fragment key={i}>{parts}</Fragment>
+      })}
+    </>
+  )
+}
+
+type BubbleProps = {
+  item: ChatItem
+  catalog: Catalog
+  pronFix: boolean
+  /** looks a tapped word up; missing while word help is off */
+  onWord?: (word: string, context: string) => void
+}
+
+function ChatBubble({ item, catalog, pronFix, onWord }: BubbleProps) {
   switch (item.kind) {
     case 'sys':
       return <div className="msg sys">{item.text}</div>
@@ -1019,7 +1071,7 @@ function ChatBubble({ item, catalog, pronFix }: { item: ChatItem; catalog: Catal
           <Avatar tutor={tutor} className="av" />
           <div className="body">
             {item.named && <div className="who">{tutor.name}</div>}
-            {item.text}
+            {onWord ? <Words text={item.text} onWord={onWord} /> : item.text}
             <Say text={item.text} slow={false} label="🔊 replay" as={item.named ? tutor.id : undefined} />
           </div>
         </div>

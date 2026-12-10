@@ -18,6 +18,7 @@ import type {
   Transcription,
   TurnResponse,
   VoiceSource,
+  WordEntry,
 } from './types'
 
 // Empty in development: /api is proxied by Vite. A production or mobile build points at the deployed backend.
@@ -172,6 +173,10 @@ export const api = {
   deleteSession: async (id: number) => {
     await send(`/api/sessions/${id}`, { method: 'DELETE' })
   },
+
+  /** @param context the sentence the word came from, so the meaning fits it */
+  lookup: (word: string, level: string, context?: string) =>
+    json<WordEntry>('/api/dictionary/lookup', { json: { word, level, context }, withKeys: true }),
 
   transcribe(wav: ArrayBuffer, level: string, assess: boolean) {
     const form = new FormData()

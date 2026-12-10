@@ -509,7 +509,14 @@ aside {
   gap: 14px;
 }
 
-aside.dimmed {
+/* the feedback sections; the word lookup above them stays usable when these are held back */
+.feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.feedback.dimmed {
   opacity: 0.35;
   pointer-events: none;
 }
@@ -528,6 +535,57 @@ aside h3 {
   border-radius: 10px;
   padding: 12px;
   font-size: 14px;
+}
+
+.lookup-form {
+  display: flex;
+  gap: 8px;
+}
+
+.lookup-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.entry {
+  margin-top: 10px;
+}
+
+.entry .headword {
+  font-size: 18px;
+  margin-right: 8px;
+}
+
+.entry .sounds {
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.entry .sounds b {
+  color: var(--text);
+  letter-spacing: 0.02em;
+}
+
+.entry .translation {
+  margin-top: 6px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.entry .listen .say {
+  font-size: 13px;
+  margin: 0 10px 0 0;
+}
+
+/* a word in a tutor message that can be tapped to look it up */
+.w {
+  cursor: pointer;
+  border-radius: 3px;
+}
+
+.w:hover {
+  background: rgba(79, 140, 255, 0.22);
 }
 
 .orig {

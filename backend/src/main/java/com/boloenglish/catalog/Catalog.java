@@ -76,6 +76,13 @@ public class Catalog {
         return root.get("tutors").get(0);
     }
 
+    /** The English name of the learner's own language ("Bengali"), or null when they chose none or it is unknown. */
+    public String language(String id) {
+        if (id == null || id.equals("none")) return null;
+        for (JsonNode language : root.get("languages")) if (language.get("id").asText().equals(id)) return language.get("name").asText();
+        return null;
+    }
+
     public JsonNode placement() {
         return root.get("placement");
     }

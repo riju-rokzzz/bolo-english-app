@@ -1,4 +1,6 @@
 import type { Extra, Feedback, FeedbackOptions, FocusView, GradeKey, Turn } from './types'
+import { Lookup } from './Lookup'
+import type { LookupRequest } from './Lookup'
 import { Bar, Say, cap } from './ui'
 
 export type LastTurn = { feedback: Feedback; extra: Extra; missed: string[] }
@@ -23,9 +25,17 @@ type Props = {
   pronOn: boolean
   /** an exam, a level check, a debate or a group discussion is running: feedback is held back until the end */
   dimmed: boolean
+  /** the learner's level, for the word lookup */
+  level: string
+  /** the learner's own language, for the word lookup */
+  lang: string
+  /** a word tapped in the chat */
+  lookup: LookupRequest | null
+  /** an exam or a level check is running: the word lookup is off as well */
+  lookupOff: boolean
 }
 
-export function SidePanel({ focus, last, turns, options, pronOn, dimmed }: Props) {
+export function SidePanel({ focus, last, turns, options, pronOn, dimmed, level, lang, lookup, lookupOff }: Props) {
   const r = last?.feedback
   const extra = last?.extra
   const grades = {
@@ -41,7 +51,9 @@ export function SidePanel({ focus, last, turns, options, pronOn, dimmed }: Props
   const showBetter = options.better || options.construction
 
   return (
-    <aside className={dimmed ? 'dimmed' : ''} aria-hidden={dimmed}>
+    <aside>
+      <Lookup request={lookup} level={level} lang={lang} off={lookupOff} />
+      <div className={dimmed ? 'feedback dimmed' : 'feedback'} aria-hidden={dimmed}>
       <section>
         <h3>Working on</h3>
         <div className="card">
@@ -164,6 +176,7 @@ export function SidePanel({ focus, last, turns, options, pronOn, dimmed }: Props
           )}
         </div>
       </section>
+      </div>
     </aside>
   )
 }

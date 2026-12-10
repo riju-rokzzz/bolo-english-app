@@ -42,6 +42,8 @@ export type Settings = FeedbackOptions & {
   voiceSrc: VoiceSource
   /** how the tutor sounds, where the voice can be steered: the browser's voices and the OpenAI voice */
   accent: Accent
+  /** the learner's own language, for a translation in the word lookup; 'none' for English only */
+  myLang: string
   tutor: string
   mode: ModeId
   autoSpeak: boolean
@@ -66,6 +68,8 @@ export type Catalog = {
   strictLabels: Record<string, string>
   providers: { id: ProviderId; label: string }[]
   models: Record<ProviderId, ModelOption[]>
+  /** the languages a looked-up word can be translated into; missing when the backend is older than the app */
+  languages?: { id: string; name: string; label: string }[]
   voices: string[]
   defaultSettings: Settings
 }
@@ -243,6 +247,25 @@ export type SessionDetail = {
   turns: Turn[]
   report: Report | PlacementResult | null
   progress?: LevelProgress | null
+}
+
+/** One dictionary entry for a word the learner looked up. Everything but the word is missing when it was not found. */
+export type WordEntry = {
+  word: string
+  found: boolean
+  ipa?: string
+  /** how to say it in plain letters, the stressed syllable in capitals */
+  respelling?: string
+  part?: string
+  meaning?: string
+  example?: string
+  tip?: string
+  /** the word in the learner's own language, when they chose one in Settings */
+  translation?: string
+  /** the English name of that language */
+  translationLanguage?: string
+  /** not found: the word that was probably meant */
+  suggestion?: string
 }
 
 export type Transcription = { text: string; pronunciation: Pron | null; pronunciationError?: string }

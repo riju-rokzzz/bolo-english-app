@@ -139,6 +139,20 @@
       { "id": "gpt-6.2-sol", "label": "GPT-6.2 Sol – richest personality & strictest grading (~₹40/hour)" }
     ]
   },
+  "languages": [
+    { "id": "none", "name": "English only", "label": "English only" },
+    { "id": "bn", "name": "Bengali", "label": "Bengali – বাংলা" },
+    { "id": "hi", "name": "Hindi", "label": "Hindi – हिन्दी" },
+    { "id": "mr", "name": "Marathi", "label": "Marathi – मराठी" },
+    { "id": "ta", "name": "Tamil", "label": "Tamil – தமிழ்" },
+    { "id": "te", "name": "Telugu", "label": "Telugu – తెలుగు" },
+    { "id": "gu", "name": "Gujarati", "label": "Gujarati – ગુજરાતી" },
+    { "id": "kn", "name": "Kannada", "label": "Kannada – ಕನ್ನಡ" },
+    { "id": "ml", "name": "Malayalam", "label": "Malayalam – മലയാളം" },
+    { "id": "pa", "name": "Punjabi", "label": "Punjabi – ਪੰਜਾਬੀ" },
+    { "id": "or", "name": "Odia", "label": "Odia – ଓଡ଼ିଆ" },
+    { "id": "ur", "name": "Urdu", "label": "Urdu – اردو" }
+  ],
   "voices": ["coral", "alloy", "ash", "ballad", "echo", "fable", "nova", "onyx", "sage", "shimmer"],
   "speech": {
     "groqStt": "whisper-large-v3-turbo",
@@ -155,6 +169,7 @@
     "voice": "coral",
     "voiceSrc": "groq",
     "accent": "indian",
+    "myLang": "none",
     "tutor": "priya",
     "mode": "free",
     "autoSpeak": true,

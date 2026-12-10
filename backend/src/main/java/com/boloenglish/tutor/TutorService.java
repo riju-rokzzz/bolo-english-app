@@ -518,11 +518,11 @@ public class TutorService {
         return llm.chatJson(provider, model, keys, all, temperature, false);
     }
 
-    static Provider provider(JsonNode settings) {
+    public static Provider provider(JsonNode settings) {
         return Provider.of(settings.path("provider").asText());
     }
 
-    static String model(JsonNode settings) {
+    public static String model(JsonNode settings) {
         return switch (provider(settings)) {
             case CLAUDE -> settings.path("claudeChat").asText();
             case GROQ -> settings.path("groqChat").asText();

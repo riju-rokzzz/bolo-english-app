@@ -20,6 +20,11 @@ coherence, pronunciation, fluency), remembers recurring weak points and steers t
   Speech-to-text uses Groq Whisper (free) or OpenAI; the tutor's voice comes from Groq, OpenAI or the device.
 - **On the device.** Recording, conversion to WAV and the delivery analysis (pace, pauses, pitch, loudness) run in
   the app, so they cost nothing.
+- **Word lookup.** A card at the top of the side panel explains any word the learner types, or taps in a tutor
+  message: how to say it (plain-letter respelling and IPA, playable at normal and slow speed), a meaning at their
+  level, an example and a pronunciation tip, plus the word in the learner's own language (Bengali, Hindi and
+  others) when they chose one in Settings. It uses the learner's own key and chat model. It is switched off
+  during an exam and a level check, and stays on in a debate or group discussion.
 - **Debate & Group Discussion.** Two modes with several AI voices, played by the tutors. In a debate the learner
   argues one side of a motion against an opponent in four speeches (opening, two rebuttals, closing). In a group
   discussion a moderator and three participants talk for ten minutes: the learner jumps in whenever they like,
@@ -120,6 +125,7 @@ AI routes read the learner's keys from `X-Claude-Key`, `X-Groq-Key` and `X-OpenA
 | `GET /sessions`, `GET /sessions/{id}`, `DELETE /sessions/{id}` | History, one session, delete. |
 | `POST /speech/transcribe` | WAV in, text out (plus the optional OpenAI pronunciation check). |
 | `POST /speech/tts` | Text in, the tutor's voice out. |
+| `POST /dictionary/lookup` | A word or short phrase in; how to say it, its meaning, an example and a pronunciation tip out. |
 
 ## Before real users
 

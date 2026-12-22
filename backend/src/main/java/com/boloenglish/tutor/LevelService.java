@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 public class LevelService {
     static final String DEFAULT_LEVEL = "B1";
     private static final String TRACK_GOAL = "a Proficient track";
+    static final String GREET_REASON = "Greetings practice does not count towards your level.";
 
     private final UserRepository users;
     private final PracticeSessionRepository sessions;
@@ -95,14 +96,18 @@ public class LevelService {
         int streak = 0;
         if (climbing && a.counted()) streak = a.strong() ? streakBefore(user.getId(), userLevel, s.getId()) + 1 : 0;
         else if (climbing) streak = streakBefore(user.getId(), userLevel, s.getId());
-        Outcome outcome = LevelRules.outcome(s.getLevel(), userLevel, a, streak, t);
+        // a greetings practice is a few short lines per scene: too little to judge a level by, so it never counts
+        boolean greet = s.isGreet();
+        if (greet) streak = climbing ? streakBefore(user.getId(), userLevel, s.getId()) : 0;
+        Outcome outcome = greet ? Outcome.NOT_COUNTED : LevelRules.outcome(s.getLevel(), userLevel, a, streak, t);
 
         ObjectNode o = json.object();
         o.put("level", s.getLevel());
         o.put("levelName", name(s.getLevel()));
         o.put("outcome", outcome.code());
-        o.put("counted", a.counted());
-        o.put("strong", a.strong());
+        if (greet) o.put("practice", "greet");
+        o.put("counted", !greet && a.counted());
+        o.put("strong", !greet && a.strong());
         o.put("turns", a.turns());
         o.put("words", a.words());
         ObjectNode scores = o.putObject("scores");
@@ -116,6 +121,10 @@ public class LevelService {
         o.put("needed", t.sessions());
         putGoal(o, userLevel);
         ArrayNode reasons = o.putArray("reasons");
+        if (greet) {
+            reasons.add(GREET_REASON);
+            return o;
+        }
         switch (outcome) {
             case OTHER_LEVEL -> reasons.add("This session was practised at " + name(s.getLevel()) + ", not at your current level ("
                     + name(userLevel) + "), so it does not count towards moving up.");
@@ -131,6 +140,8 @@ public class LevelService {
         String count = progress.path("streak").asInt() + " of " + progress.path("needed").asInt();
         StringBuilder why = new StringBuilder();
         for (JsonNode reason : progress.path("reasons")) why.append(' ').append(reason.asText());
+        if ("greet".equals(progress.path("practice").asText()))
+            return "No change of level: the learner stays at " + at + ". Greetings practice never counts towards moving up; say so in one short sentence and do not ask them to speak more.";
         return switch (progress.path("outcome").asText()) {
             case "promoted" -> "The learner is PROMOTED from " + at + " to " + goal + " after " + progress.path("needed").asInt()
                     + " strong sessions in a row. Congratulate them and say in a few words what " + goal + " will expect of them.";

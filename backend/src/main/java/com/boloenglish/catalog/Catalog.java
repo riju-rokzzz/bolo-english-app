@@ -142,6 +142,11 @@ public class Catalog {
         return root.get("gd").get("maxBeats").asInt(20);
     }
 
+    /** Greetings practice: its situations, how many scenes a session has and how long a scene may run. */
+    public JsonNode greet() {
+        return root.get("greet");
+    }
+
     private static List<JsonNode> listed(JsonNode items, boolean basicOnly) {
         List<JsonNode> out = new ArrayList<>();
         for (JsonNode item : items) if (!basicOnly || item.path("basic").asBoolean()) out.add(item);

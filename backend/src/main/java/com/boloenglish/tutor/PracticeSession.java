@@ -29,14 +29,17 @@ public class PracticeSession {
     @Column(nullable = false, length = 20)
     private String kind;
 
-    /** free | coach | exam | debate | gd */
+    /** free | coach | exam | debate | gd | greet */
     @Column(nullable = false, length = 20)
     private String mode;
 
     @Column(nullable = false, length = 10)
     private String level;
 
-    /** a scenario key; an exam topic key in exam mode; a motion or topic id in a debate or group discussion */
+    /**
+     * a scenario key; an exam topic key in exam mode; a motion or topic id in a debate or group discussion; in a
+     * greetings practice "mixed", "full", "office" or a situation id
+     */
     @Column(nullable = false, length = 40)
     private String scenario;
 
@@ -88,14 +91,20 @@ public class PracticeSession {
     @Column(columnDefinition = "text")
     private String levelJson;
 
+    /** the scenes of a greetings practice and where it stands (see GreetRules); null in every other session */
+    @Column(columnDefinition = "text")
+    private String greetJson;
+
     public boolean isExam() { return "exam".equals(mode) && PRACTICE.equals(kind); }
     public boolean isPlacement() { return PLACEMENT.equals(kind); }
     public boolean isDebate() { return "debate".equals(mode) && PRACTICE.equals(kind); }
     public boolean isGd() { return "gd".equals(mode) && PRACTICE.equals(kind); }
     /** A debate or a group discussion: several voices, fixed structure, state in roomJson. */
     public boolean isRoom() { return isDebate() || isGd(); }
+    /** Greetings practice: a run of short role-play scenes, state in greetJson. */
+    public boolean isGreet() { return "greet".equals(mode) && PRACTICE.equals(kind); }
     /** Anything that is not a free-form chat: no drills, no adaptive steering, no changes mid-way. */
-    public boolean isStructured() { return isExam() || isRoom(); }
+    public boolean isStructured() { return isExam() || isRoom() || isGreet(); }
     public boolean isActive() { return ACTIVE.equals(status); }
 
     public Long getId() { return id; }
@@ -140,4 +149,6 @@ public class PracticeSession {
     public void setRoomJson(String roomJson) { this.roomJson = roomJson; }
     public String getLevelJson() { return levelJson; }
     public void setLevelJson(String levelJson) { this.levelJson = levelJson; }
+    public String getGreetJson() { return greetJson; }
+    public void setGreetJson(String greetJson) { this.greetJson = greetJson; }
 }

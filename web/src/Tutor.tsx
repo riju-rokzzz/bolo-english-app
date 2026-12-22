@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { ApiError, api, auth, keyStore } from './api'
 import { analyzeDelivery, fluencyScore, toWav16k } from './audio'
 import { HistoryDialog, PlacementDialog, ReportDialog, SettingsDialog } from './Dialogs'
+import { GreetOptions, GreetStrip, SceneCard, SceneDoneCard, greetKeys, greetLabel } from './Greet'
 import type { LookupRequest } from './Lookup'
 import { SidePanel } from './SidePanel'
 import type { LastTurn } from './SidePanel'
@@ -17,6 +18,7 @@ import type {
   Extra,
   FeedbackOptions,
   FocusView,
+  GreetScene,
   Keys,
   LevelProgress,
   LevelStatus,
@@ -25,6 +27,7 @@ import type {
   PlacementResult,
   RoomTopic,
   Report,
+  SceneDone,
   SessionView,
   Settings,
   Tutor,
@@ -42,6 +45,8 @@ type ChatItem =
   | { id: number; kind: 'tutor'; text: string; tutorId: string; named?: boolean }
   | { id: number; kind: 'drill'; text: string }
   | { id: number; kind: 'coach'; errors: ErrorItem[]; natural?: string; words: string[] }
+  | { id: number; kind: 'scene'; scene: GreetScene; number: number; total: number; tutorId: string }
+  | { id: number; kind: 'sceneDone'; done: SceneDone }
 
 type NewItem = ChatItem extends infer T ? (T extends ChatItem ? Omit<T, 'id'> : never) : never
 
@@ -126,17 +131,23 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
   // the debate or group discussion of the current session, if it is one
   const room = session?.room
   const roomLive = active && !!room
+  // a greetings practice that is running: its scenes cannot be changed mid-way
+  const greetLive = active && !!session?.greet
+  const greetMode = mode === 'greet' && catalog.greet ? catalog.greet : null
   // debate motions or discussion topics when one of those modes is picked; beginners get the simply worded ones
   const roomTopics: RoomTopic[] | null = mode === 'debate' ? catalog.debate.motions : mode === 'gd' ? catalog.gd.topics : null
   const scenarioKeys = roomTopics
     ? [SURPRISE, ...roomTopics.filter((t) => t.basic || (level !== 'A1' && level !== 'A2')).map((t) => t.id)]
-    : mode === 'exam'
+    : greetMode
+      ? greetKeys(greetMode, level)
+      : mode === 'exam'
       ? Object.keys(catalog.examTopics)
       : (catalog.scenarioTracks[level] ?? catalog.scenarioTracks.default)
-  const showTopic = mode !== 'exam' && !roomTopics && catalog.topicScenarios.includes(scenario)
+  const showTopic = mode !== 'exam' && !roomTopics && !greetMode && catalog.topicScenarios.includes(scenario)
   const levelName = (code: string) => catalog.levels.find((l) => l.code === code)?.name ?? code
   const scenarioLabel = (key: string) => {
     if (roomTopics) return key === SURPRISE ? '🎲 Surprise me' : (roomTopics.find((t) => t.id === key)?.text ?? key)
+    if (greetMode) return greetLabel(greetMode, key)
     return mode === 'exam' ? 'Exam topics: ' + (catalog.examTopics[key] ?? key).split(' (')[0] : cap((catalog.scenarios[key] ?? key).split(' – ')[0])
   }
 
@@ -342,6 +353,9 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
     } else if (mode === 'gd') {
       sys(`${catalog.modes[mode].label} · ${levelName(level)}`)
       sys('👥 Three participants and a moderator. Hold the mic to jump in at any moment, even while someone is speaking. If you stay silent, the discussion carries on without you. Feedback comes at the end.')
+    } else if (mode === 'greet') {
+      sys(`${catalog.modes[mode].label} · ${levelName(level)} · ${scenarioLabel(scenario)}`)
+      sys('👋 Short scenes. Read each card, then greet or reply out loud in the tone it asks for. You get feedback after every line.')
     } else {
       sys(`${cap(mode)} mode · ${levelName(level)} · ${scenarioLabel(scenario)}`)
       if (mode === 'exam')
@@ -367,7 +381,12 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
         // not busy any more by the time the opening ends, so a discussion can start counting down
         setBusyNow(false)
         void roomSays(res.utterances ?? [{ speaker: res.session.tutorId, text: res.reply }], e)
-      } else void tutorSays(res.reply, res.session.tutorId)
+      } else {
+        const g = res.session.greet
+        if (g?.scene) push({ kind: 'scene', scene: g.scene, number: g.index + 1, total: g.total, tutorId: res.session.tutorId })
+        // in a scene the learner opens, nobody has spoken yet
+        if (res.reply) void tutorSays(res.reply, res.session.tutorId)
+      }
     } catch (err) {
       if (e === epoch.current) sys('⚠️ ' + message(err))
     } finally {
@@ -453,6 +472,18 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
             if (e === epoch.current) void say(drill, true)
           })
         if (res.session.exam?.finished) sys('✅ Test complete. Press Finish & report for your band scores.')
+        const done = res.sceneDone
+        if (done) {
+          // the scene's last words are heard first; then its verdict, the next scene's card and that scene's first line
+          const g = res.session.greet
+          void spoken.then(() => {
+            if (e !== epoch.current) return
+            push({ kind: 'sceneDone', done })
+            if (g?.scene) push({ kind: 'scene', scene: g.scene, number: g.index + 1, total: g.total, tutorId: res.session.tutorId })
+            else sys('✅ All scenes done. Press Finish & report for your report.')
+            if (res.opening) void tutorSays(res.opening, res.session.tutorId)
+          })
+        }
       } catch (err) {
         if (e === epoch.current) sys('⚠️ ' + message(err))
       } finally {
@@ -468,7 +499,7 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
   const steer = (kind: 'tutor' | 'level' | 'topic' | 'scenario', value: string) => {
     const current = sessionRef.current
     if (!current || current.status !== 'ACTIVE' || current.kind === 'placement') return
-    if (current.room || (kind !== 'tutor' && current.mode === 'exam')) return
+    if (current.room || current.greet || (kind !== 'tutor' && current.mode === 'exam')) return
     void withLock(async (e) => {
       const s = sessionRef.current
       if (!s || s.status !== 'ACTIVE') return
@@ -595,7 +626,7 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
   const startRec = async () => {
     const m = mic.current
     const s = sessionRef.current
-    if (!s || s.status !== 'ACTIVE' || s.exam?.finished || s.room?.finished || busyRef.current || m.recorder?.state === 'recording') return
+    if (!s || s.status !== 'ACTIVE' || s.exam?.finished || s.room?.finished || s.greet?.finished || busyRef.current || m.recorder?.state === 'recording') return
     stopCountdown()
     stopSpeaking()
     m.holding = true
@@ -669,7 +700,7 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
 
   // ================= Controls =================
 
-  const practising = active && !placement && !exam && !roomLive
+  const practising = active && !placement && !exam && !roomLive && !greetLive
 
   const chooseMode = (m: ModeId) => {
     saveSettings({ ...catalog.modes[m].preset, mode: m })
@@ -678,7 +709,7 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
   const chooseTutor = (t: Tutor) => {
     if (t.id === tutor.id) return
     saveSettings({ tutor: t.id, voice: t.voice })
-    if (roomLive) sys(`${t.name} will be your tutor from the next session.`)
+    if (roomLive || greetLive) sys(`${t.name} will be your tutor from the next session.`)
     else if (active && !placement) {
       sys(`👋 ${t.name} has joined as your tutor.`)
       steer('tutor', t.id)
@@ -732,7 +763,7 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
   const brain = settings.provider === 'claude' ? 'Claude' : settings.provider === 'groq' ? 'Groq' : 'OpenAI'
   const ears = settings.provider === 'openai' ? 'OpenAI' : keys.groq ? 'Groq Whisper' : keys.openai ? 'OpenAI' : 'Groq Whisper'
   const engines = `Brain: ${brain} · Ears: ${ears}${pronOn ? ' + OpenAI pronunciation' : ' · pronunciation listening off'}`
-  const canTalk = active && !examFinished && !room?.finished
+  const canTalk = active && !examFinished && !room?.finished && !session?.greet?.finished
   const gdLive = roomLive && room?.type === 'gd' && !room.finished
   const idleHint = gdLive && !recording && !speaking ? 'Your turn, or Pass' : ''
 
@@ -827,13 +858,19 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
               </div>
             </div>
             <div className="field grow">
-              <span className="field-label">{mode === 'debate' ? 'Motion' : mode === 'gd' ? 'Discussion topic' : mode === 'exam' ? 'Test topic' : 'Scenario'}</span>
+              <span className="field-label">
+                {mode === 'debate' ? 'Motion' : mode === 'gd' ? 'Discussion topic' : mode === 'exam' ? 'Test topic' : greetMode ? 'Situation' : 'Scenario'}
+              </span>
               <select aria-label="Scenario" value={scenarioKeys.includes(scenario) ? scenario : scenarioKeys[0]} onChange={(e) => chooseScenario(e.target.value)}>
-                {scenarioKeys.map((key) => (
-                  <option key={key} value={key}>
-                    {scenarioLabel(key)}
-                  </option>
-                ))}
+                {greetMode ? (
+                  <GreetOptions greet={greetMode} level={level} />
+                ) : (
+                  scenarioKeys.map((key) => (
+                    <option key={key} value={key}>
+                      {scenarioLabel(key)}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
             {mode === 'debate' && (
@@ -882,6 +919,9 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
         </section>
 
         {roomLive && room && <RoomStrip room={room} catalog={catalog} speaking={speaking} countdown={countdown} />}
+        {greetLive && session?.greet && (
+          <GreetStrip greet={session.greet} tutor={catalog.tutors.find((t) => t.id === session.tutorId) ?? tutor} tones={catalog.greet?.tones} />
+        )}
 
         <main>
           <div id="chat" ref={chatEl} aria-live="polite">
@@ -893,23 +933,43 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
                 </span>
                 <h2>Practise speaking with {tutor.name}</h2>
                 <p>Choose a mode, your level and a scenario above. Then hold the mic button (or Space) and talk – typing works too.</p>
-                <ol className="welcome-steps">
-                  <li>
-                    <Icon name="mic" size={20} />
-                    <b>Speak</b>
-                    <span>Hold the mic and answer out loud.</span>
-                  </li>
-                  <li>
-                    <Icon name="chat" size={20} />
-                    <b>Get corrected</b>
-                    <span>Every turn shows your mistakes and a better way to say it.</span>
-                  </li>
-                  <li>
-                    <Icon name="chart" size={20} />
-                    <b>Move up</b>
-                    <span>Finish for a report. Strong sessions raise your level.</span>
-                  </li>
-                </ol>
+                {greetMode ? (
+                  <ol className="welcome-steps">
+                    <li>
+                      <Icon name="chat" size={20} />
+                      <b>Read the scene</b>
+                      <span>Who you meet, where, and the tone to use.</span>
+                    </li>
+                    <li>
+                      <Icon name="mic" size={20} />
+                      <b>Say hello your way</b>
+                      <span>Greet, welcome or reply out loud.</span>
+                    </li>
+                    <li>
+                      <Icon name="ear" size={20} />
+                      <b>See the better way</b>
+                      <span>Each scene ends with the line that fits best.</span>
+                    </li>
+                  </ol>
+                ) : (
+                  <ol className="welcome-steps">
+                    <li>
+                      <Icon name="mic" size={20} />
+                      <b>Speak</b>
+                      <span>Hold the mic and answer out loud.</span>
+                    </li>
+                    <li>
+                      <Icon name="chat" size={20} />
+                      <b>Get corrected</b>
+                      <span>Every turn shows your mistakes and a better way to say it.</span>
+                    </li>
+                    <li>
+                      <Icon name="chart" size={20} />
+                      <b>Move up</b>
+                      <span>Finish for a report. Strong sessions raise your level.</span>
+                    </li>
+                  </ol>
+                )}
                 {keys.claude || keys.groq || keys.openai ? (
                   <button type="button" className="primary big" onClick={() => void begin('practice')}>
                     <Icon name="play" size={16} /> Start session
@@ -925,7 +985,7 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
               </div>
             )}
             {items.map((item) => (
-              <ChatBubble key={item.id} item={item} catalog={catalog} pronFix={settings.pronFix} onWord={lookupOff ? undefined : lookUp} />
+              <ChatBubble key={item.id} item={item} catalog={catalog} pronFix={settings.pronFix} sayCheck={!!keys.sarvam} onWord={lookupOff ? undefined : lookUp} />
             ))}
           </div>
           <SidePanel
@@ -1110,12 +1170,27 @@ type BubbleProps = {
   item: ChatItem
   catalog: Catalog
   pronFix: boolean
+  /** a Sarvam key is saved: a scene's phrases can be said back and checked */
+  sayCheck: boolean
   /** looks a tapped word up; missing while word help is off */
   onWord?: (word: string, context: string) => void
 }
 
-function ChatBubble({ item, catalog, pronFix, onWord }: BubbleProps) {
+function ChatBubble({ item, catalog, pronFix, sayCheck, onWord }: BubbleProps) {
   switch (item.kind) {
+    case 'scene':
+      return (
+        <SceneCard
+          scene={item.scene}
+          number={item.number}
+          total={item.total}
+          tutor={catalog.tutors.find((t) => t.id === item.tutorId) ?? catalog.tutors[0]}
+          tones={catalog.greet?.tones}
+          sayCheck={sayCheck}
+        />
+      )
+    case 'sceneDone':
+      return <SceneDoneCard done={item.done} />
     case 'sys':
       return <div className="msg sys">{item.text}</div>
     case 'user':

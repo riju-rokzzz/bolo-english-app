@@ -33,6 +33,8 @@
   --saffron: #8f4700;
   --saffron-soft: #ffe9c7;
   --saffron-border: #f0bf78;
+  --tone-formal: #3d3fb8;
+  --tone-formal-bg: #e4e5fb;
 
   --good: #177245;
   --good-soft: #e5f5ec;
@@ -79,6 +81,8 @@
   --saffron: #f5b455;
   --saffron-soft: rgba(245, 159, 0, 0.14);
   --saffron-border: transparent;
+  --tone-formal: #a9acff;
+  --tone-formal-bg: rgba(125, 128, 255, 0.17);
 
   --good: #4fd08b;
   --good-soft: rgba(79, 208, 139, 0.11);
@@ -2081,5 +2085,202 @@ summary {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ---------- greetings practice ---------- */
+
+/* how formal a scene is; these are not grades, so they keep clear of green, amber and red */
+.tone-pill {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
+.tone-pill.formal {
+  background: var(--tone-formal-bg);
+  color: var(--tone-formal);
+}
+
+.tone-pill.polite {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tone-pill.friendly {
+  background: var(--saffron-soft);
+  color: var(--saffron);
+}
+
+.greet-person {
+  width: auto;
+  min-width: 64px;
+  max-width: 180px;
+  text-align: center;
+}
+
+.msg.scene-card {
+  align-self: stretch;
+  max-width: 640px;
+  width: 100%;
+  margin: 6px auto 0;
+  padding: 16px 18px;
+  white-space: normal;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-md);
+}
+
+.scene-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.scene-count {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.scene-title {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.scene-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 14px;
+  margin: 12px 0 0;
+  font-size: 14.5px;
+}
+
+.scene-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding-top: 2px;
+  white-space: nowrap;
+}
+
+.scene-facts dd {
+  margin: 0;
+}
+
+.scene-sub {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.scene-phrases {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.scene-phrases li {
+  padding: 7px 11px;
+  border-radius: var(--r-sm);
+  background: var(--panel2);
+}
+
+.scene-phrases .phrase {
+  font-weight: 600;
+}
+
+.scene-phrases .saycheck {
+  margin-top: 2px;
+}
+
+.scene-cue {
+  margin-top: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.msg.scene-done {
+  align-self: stretch;
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+  white-space: normal;
+  font-size: 14.5px;
+  border: 1px solid var(--border);
+  background: var(--panel2);
+}
+
+.msg.scene-done.good {
+  background: var(--good-soft);
+  border-color: var(--good-border);
+}
+
+.scene-done-head {
+  font-weight: 700;
+}
+
+.scene-done.good .scene-done-head {
+  color: var(--good);
+}
+
+.verdict-pill {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--panel2);
+}
+
+.verdict-pill.good {
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.verdict-pill.almost {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.verdict-pill.redo {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+@media (max-width: 860px) {
+  .msg.scene-card {
+    padding: 12px 14px;
+  }
+
+  .scene-title {
+    font-size: 18px;
+  }
+
+  .greet-person .exp {
+    display: none;
   }
 }

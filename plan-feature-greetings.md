@@ -11,7 +11,27 @@ It is aimed at two groups:
 
 In both, the feedback is about being **polite and natural**, not only grammatical.
 
-Status: plan only. Nothing is built yet.
+Status: milestones 1 to 3 are built and tested on a developer machine (backend tests, web build, a browser check
+with scripted server answers). Not tried with a real model or a real microphone yet. Not committed, not deployed.
+Milestone 4 (polish) is not built.
+
+Where the build differs from the plan below:
+
+- **Levels and tracks (§2, §3.1).** A situation is offered to ladder learners from its lowest level, whatever
+  tracks it names. `tracks` only narrows it on the Proficient tracks. So "B2+, BUS track" means: from
+  Upper-Intermediate on the ladder, and on the Business track, but not on Academic or Orator.
+- **Office practice below Elementary.** No office situation starts at Beginner, so a Beginner who picks Office
+  practice gets the Elementary ones.
+- **Catalog fields.** Each situation also has `who` (what the learner sees: "Your class teacher") beside `role`
+  (what the tutor is told), and `festival_wishes` has `variants` (the festival is drawn at random). The clock
+  times per setting, and the labels of the options, settings and tones, are in the `greet` block too.
+- **State.** Each scene in `greetJson` also keeps `from`, the message count when it began. The tutor only hears
+  the current scene's lines, and the report's transcript is marked scene by scene.
+- **Tone problems** are reported in the etiquette note, the "Say it better" line and the scene's wrap-up, not as
+  entries in Mistakes, so they stay out of the weak-point memory as §0 decided.
+- **Report table.** Scene, what you said, a better line; the verdict is a pill under the scene's name.
+- **Open questions (§8).** Not acted on: scenes may repeat from one session to the next; both "ma'am / sir" and
+  the teacher's name are accepted; the welcome speech is a scene.
 
 ---
 

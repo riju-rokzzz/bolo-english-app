@@ -2,12 +2,18 @@ import { useEffect, useState } from 'react'
 import { ApiError, api } from './api'
 import { averages } from './SidePanel'
 import { TalkBar } from './Room'
+import { GreetReportBody, greetLabel } from './Greet'
 import type { Catalog, GradeKey, Keys, LevelProgress, ModeId, PlacementResult, Report, SessionDetail, SessionView, Settings, Turn, User } from './types'
 import { Bar, Modal, Say, cap } from './ui'
 
 const GRADE_KEYS: GradeKey[] = ['grammar', 'vocabulary', 'coherence', 'pronunciation', 'fluency']
 const GD_SKILLS = ['initiative', 'building', 'listening', 'assertiveness', 'summary'] as const
-const REPORT_TITLES: Partial<Record<ModeId, string>> = { exam: 'Speaking test report', debate: 'Debate report', gd: 'Group discussion report' }
+const REPORT_TITLES: Partial<Record<ModeId, string>> = {
+  exam: 'Speaking test report',
+  debate: 'Debate report',
+  gd: 'Group discussion report',
+  greet: 'Greetings practice report',
+}
 
 // ================= Settings =================
 
@@ -226,6 +232,7 @@ export function ReportBody({ report, turns, mode, catalog, progress, onStay }: R
       <p>{report.overall}</p>
       {progress && headline && <LevelBlock progress={progress} onStay={onStay} />}
       <RoomReport report={report} catalog={catalog} />
+      <GreetReportBody greet={report.greet} />
       {bands && (
         <>
           <h4>IELTS-style band scores</h4>
@@ -541,6 +548,8 @@ export function HistoryDialog({ catalog, onClose }: { catalog: Catalog; onClose:
       ? '🧭 Level check'
       : s.room
         ? `${catalog.modes[s.mode]?.label ?? s.mode} · ${levelName(s.level)} · ${s.room.title}`
+        : s.mode === 'greet'
+          ? `${catalog.modes[s.mode]?.label ?? s.mode} · ${levelName(s.level)} · ${greetLabel(catalog.greet, s.scenario)}`
         : `${catalog.modes[s.mode]?.label ?? s.mode} · ${levelName(s.level)} · ${cap((s.mode === 'exam' ? catalog.examTopics[s.scenario] : catalog.scenarios[s.scenario] ?? s.scenario).split(/ [–(]/)[0])}`
   const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 

@@ -77,6 +77,7 @@ public class TutorService {
         if (!catalog.hasLevel(level)) level = "B1";
         String scenario = Json.text(req, "scenario", "");
         if (mode.equals("exam")) scenario = catalog.hasExamTopic(scenario) ? scenario : "general";
+        else if (mode.equals("greet")) scenario = GreetRules.option(scenario, level, catalog.greet());
         else scenario = catalog.hasScenario(scenario) ? scenario : "casual";
         String topic = Json.text(req, "topic", "Any topic");
 
@@ -109,12 +110,24 @@ public class TutorService {
         }
 
         if (s.isExam()) s.setExamPart(1);
+        if (s.isGreet())
+            s.setGreetJson(json.write(GreetRules.start(GreetRules.pick(scenario, level, catalog.greet(), ThreadLocalRandom.current()))));
         sessions.save(s);
         try {
             ObjectNode weak = weakTracker.load(user);
             weakTracker.decayForNewSession(weak);
             weakTracker.store(user, weak);
             users.save(user);
+
+            if (s.isGreet()) {
+                // the first scene: its card is in the session view; the tutor only speaks when their character opens
+                String opening = openScene(user, s, keys);
+                ObjectNode out = json.object();
+                out.set("session", view(s));
+                out.put("reply", opening);
+                out.set("focus", weakTracker.focusView(weak));
+                return out;
+            }
 
             String seed = SEEDS.get(ThreadLocalRandom.current().nextInt(SEEDS.size()));
             String levelName = catalog.level(level).get("name").asText();
@@ -134,6 +147,66 @@ public class TutorService {
             delete(s);
             throw e;
         }
+    }
+
+    // ================= Greetings practice =================
+
+    /**
+     * The first words of the scene that is now current, when the tutor's character has them: asked of the model,
+     * stored and returned. Empty when the learner speaks first.
+     */
+    private String openScene(User user, PracticeSession s, ProviderKeys keys) {
+        JsonNode scene = GreetRules.current(json.parseObject(s.getGreetJson()));
+        if (scene == null || !GreetRules.TUTOR.equals(scene.path("opens").asText())) return "";
+        String reply = chat(user, s, keys, "(The scene starts now. Say your character's opening line.)").path("reply").asText("").trim();
+        if (!reply.isEmpty()) addMessage(s, "assistant", reply);
+        return reply;
+    }
+
+    /**
+     * After a learner's line in a greetings practice: counts it, and when the scene is over reports its result
+     * and opens the next one.
+     */
+    private void greetAfterTurn(User user, PracticeSession s, JsonNode r, ObjectNode out, ProviderKeys keys) {
+        JsonNode greet = catalog.greet();
+        ObjectNode state = json.parseObject(s.getGreetJson());
+        JsonNode played = GreetRules.current(state);
+        ObjectNode result = GreetRules.advance(state, r.path("scene_done").asBoolean(false), r.path("scene_result"),
+                greet.path("maxExchanges").asInt(4), messages.countBySessionId(s.getId()));
+        s.setGreetJson(json.write(state));
+        if (result == null) return;
+        ObjectNode done = result.deepCopy();
+        done.put("label", GreetRules.view(greet, played, s.getLevel()).path("label").asText());
+        out.set("sceneDone", done);
+        if (GreetRules.finished(state)) return;
+        sessions.save(s);
+        try {
+            String opening = openScene(user, s, keys);
+            if (!opening.isEmpty()) out.put("opening", opening);
+        } catch (RuntimeException e) {
+            // the learner's line is graded and saved; rather than lose it, let them open the next scene themselves
+            ((ObjectNode) GreetRules.current(state)).put("opens", GreetRules.LEARNER);
+            s.setGreetJson(json.write(state));
+        }
+    }
+
+    private ObjectNode greetView(PracticeSession s) {
+        JsonNode state = json.parseObject(s.getGreetJson());
+        JsonNode scene = GreetRules.current(state);
+        ObjectNode o = json.object();
+        o.put("index", state.path("index").asInt());
+        o.put("total", state.path("scenes").size());
+        o.put("finished", GreetRules.finished(state));
+        if (scene != null) o.set("scene", GreetRules.view(catalog.greet(), scene, s.getLevel()));
+        return o;
+    }
+
+    /** A line that marks where a scene starts in the transcript the report is written from. */
+    private String sceneHeading(PracticeSession s, JsonNode scene, int number) {
+        JsonNode v = GreetRules.view(catalog.greet(), scene, s.getLevel());
+        return "--- Scene " + number + ": " + v.path("label").asText() + " (" + v.path("tone").asText() + "; " + v.path("place").asText() + ", "
+                + v.path("clock").asText() + "; the tutor plays " + GreetRules.role(catalog.greet(), scene) + "; the learner's goal: "
+                + v.path("goal").asText() + ") ---\n";
     }
 
     /** The mode's preset, overridden by whatever the learner changed in Settings. */
@@ -164,6 +237,9 @@ public class TutorService {
         }
         if (s.isExam() && s.isExamFinished())
             throw ApiException.badRequest("The test is complete. Press Finish & report for your band scores.");
+        JsonNode greetScene = s.isGreet() ? GreetRules.current(json.parseObject(s.getGreetJson())) : null;
+        if (s.isGreet() && greetScene == null)
+            throw ApiException.badRequest("All the scenes are done. Press Finish & report for your report.");
 
         String drillTarget = s.getPendingDrill();
         s.setPendingDrill(null);
@@ -178,6 +254,10 @@ public class TutorService {
 
         ObjectNode turn = turnRecord(json, text, r, extra);
         if (s.isExam()) turn.put("exam_part", s.getExamPart());
+        if (greetScene != null) {
+            turn.put("scene", greetScene.path("id").asText());
+            turn.set("etiquette", orNull(r.path("etiquette")));
+        }
         turns.save(new SessionTurn(s.getId(), turns.countBySessionId(s.getId()) + 1, json.write(turn)));
 
         ObjectNode out = json.object();
@@ -195,13 +275,20 @@ public class TutorService {
             // the tracker belongs to the learner, not the session: load it fresh so a parallel session is not lost
             User fresh = users.findById(user.getId()).orElse(user);
             ObjectNode weak = weakTracker.load(fresh);
-            weakTracker.update(weak, r, extra, drillTarget, text);
+            // in a greetings practice manners are the exercise itself: they go in the report, not in the weak points
+            ObjectNode forTracker = r;
+            if (s.isGreet()) {
+                forTracker = r.deepCopy();
+                forTracker.remove("etiquette");
+            }
+            weakTracker.update(weak, forTracker, extra, drillTarget, text);
             weakTracker.store(fresh, weak);
             users.save(fresh);
             out.set("focus", weakTracker.focusView(weak));
             String drill = r.path("drill").isTextual() ? r.get("drill").asText().trim() : "";
-            if (!drill.isEmpty()) s.setPendingDrill(drill);
+            if (!drill.isEmpty() && !s.isGreet()) s.setPendingDrill(drill);
         }
+        if (s.isGreet()) greetAfterTurn(user, s, r, out, keys);
         sessions.save(s);
         out.set("session", view(s));
         return out;
@@ -238,6 +325,7 @@ public class TutorService {
     public ObjectNode steer(User user, PracticeSession s, JsonNode body, ProviderKeys keys) {
         if (!s.isActive() || s.isPlacement()) throw ApiException.badRequest("There is no running conversation to change.");
         if (s.isRoom()) throw ApiException.badRequest("That cannot be changed during a debate or discussion.");
+        if (s.isGreet()) throw ApiException.badRequest("Finish this practice first.");
         String kind = Json.text(body, "kind", "");
         String value = Json.text(body, "value", "");
         String hidden;
@@ -388,8 +476,17 @@ public class TutorService {
         ObjectNode settings = userService.settings(user);
         JsonNode options = json.parseObject(s.getOptionsJson());
         StringBuilder transcript = new StringBuilder();
-        for (SessionMessage m : messages.findBySessionIdOrderBySeqAsc(s.getId()))
+        JsonNode greetState = s.isGreet() ? json.parseObject(s.getGreetJson()) : null;
+        int nextScene = 0;
+        for (SessionMessage m : messages.findBySessionIdOrderBySeqAsc(s.getId())) {
+            // every scene is announced before its first line
+            while (greetState != null && nextScene < greetState.path("scenes").size()
+                    && m.getSeq() > greetState.path("scenes").get(nextScene).path("from").asInt()) {
+                transcript.append(sceneHeading(s, greetState.path("scenes").get(nextScene), nextScene + 1));
+                nextScene++;
+            }
             transcript.append(m.getRole().equals("user") ? "Learner: " : "Tutor: ").append(m.getContent()).append('\n');
+        }
         ArrayNode turnData = json.array();
         graded.forEach(t -> turnData.add(json.parseObject(t.getDataJson())));
         ObjectNode weak = weakTracker.load(users.findById(user.getId()).orElse(user));
@@ -403,6 +500,7 @@ public class TutorService {
                 ChatMessage.user("Transcript:\n" + transcript + "\nPer-turn data:\n" + json.pretty(turnData)
                         + "\n\nWeakness tracker (recency-weighted counts): " + json.write(weakTracker.summaryCounts(weak))
                         + "\nImproved this session: " + (improved.isEmpty() ? "none" : String.join(", ", improved))
+                        + (greetState == null ? "" : "\n\nSCENE RESULTS (noted as each scene ended): " + json.write(greetState.path("results")))
                         + "\n\nLEVEL DECISION (made by the system from the scores; final): " + levels.promptNote(progress))), 0.4, false);
 
         s.setReportJson(json.write(report));
@@ -469,6 +567,7 @@ public class TutorService {
         o.set("options", json.parseObject(s.getOptionsJson()));
         if (s.isExam()) o.putObject("exam").put("part", s.getExamPart()).put("turn", s.getExamTurn()).put("finished", s.isExamFinished());
         if (s.isRoom()) o.set("room", rooms.view(s));
+        if (s.isGreet()) o.set("greet", greetView(s));
         if (s.isPlacement()) o.putObject("placement").put("index", s.getPlacementIndex()).put("total", catalog.placement().size());
         o.put("startedAt", s.getStartedAt().toString());
         if (s.getFinishedAt() != null) o.put("finishedAt", s.getFinishedAt().toString());
@@ -489,9 +588,20 @@ public class TutorService {
         String focus = s.isStructured() ? "" : weakTracker.focusPrompt(weakTracker.load(users.findById(user.getId()).orElse(user)));
         int turnNumber = turns.countBySessionId(s.getId()) + 1;
         boolean drillTurn = !s.isStructured() && hidden == null && turnNumber >= 4 && turnNumber % 4 == 0;
-        String system = prompts.tutor(s, tutorName(s), options, json.parseOrNull(s.getLastDeliveryJson()), focus, drillTurn);
+        JsonNode scene = s.isGreet() ? GreetRules.current(json.parseObject(s.getGreetJson())) : null;
+        JsonNode greetState = scene == null ? null : json.parseObject(s.getGreetJson());
+        String system = scene == null
+                ? prompts.tutor(s, tutorName(s), options, json.parseOrNull(s.getLastDeliveryJson()), focus, drillTurn)
+                : prompts.greet(s, tutorName(s), user.getName(), options, json.parseOrNull(s.getLastDeliveryJson()),
+                        GreetRules.view(catalog.greet(), scene, s.getLevel()), GreetRules.role(catalog.greet(), scene),
+                        greetState.path("exchange").asInt() + 1, catalog.greet().path("maxExchanges").asInt(4), hidden != null);
 
         List<SessionMessage> history = messages.findBySessionIdOrderBySeqAsc(s.getId());
+        // a scene is a conversation of its own: what was said in earlier scenes is not part of it
+        if (scene != null) {
+            int from = scene.path("from").asInt();
+            history = history.stream().filter(m -> m.getSeq() > from).toList();
+        }
         List<ChatMessage> conversation = new ArrayList<>();
         for (SessionMessage m : history.subList(Math.max(0, history.size() - HISTORY_FOR_MODEL), history.size()))
             conversation.add(new ChatMessage(m.getRole(), m.getContent(), null));

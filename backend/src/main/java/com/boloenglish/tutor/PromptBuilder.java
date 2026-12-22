@@ -133,6 +133,61 @@ public class PromptBuilder {
                   "pronunciation_guess": [ { "heard": "<word as it appears in the transcript>", "meant": "<word the learner most likely intended>", "sound": "<the sound confusion, e.g. 'th → t', 'v → w', 'sh → s', 'dropped -ed', 'ee → i'>" } ]  // words in the transcript that look like SPEECH-RECOGNITION ERRORS CAUSED BY MISPRONUNCIATION (e.g. 'tree' for 'three', 'vine' for 'wine', 'sheep' for 'ship', 'dis' for 'this'); [] if none. Only clear cases; never list ordinary grammar mistakes here.""".stripTrailing();
     }
 
+    // ================= Greetings practice =================
+
+    private static final String GREET_CHECKS = """
+            ETIQUETTE – in this practice ALWAYS fill "etiquette" for the learner's line (score, area, note); it is the point of the exercise. Judge:
+            - Tone fits the person: not "Hey, what's up?" to a principal or a client, not stiff letter English ("Respected sir") in a corridor or to a friend.
+            - Time of day: the greeting must fit the time given above. "Good night" is a goodbye, never a hello; "Good noon" is not English.
+            - Replying to a greeting: answering "How are you?" and asking back; replying to wishes ("Same to you!", "Happy Diwali to you too!", not "to you also").
+            - Names and titles: one "sir" or "ma'am" is enough, not one in every clause; "I'm Riju", never "Myself Riju"; "aunty" and "uncle" for a friend's parents are fine.
+            - Opening and closing: a goodbye and a thank-you where the moment needs one.
+            - Hosting a visitor (office scenes): offering a seat and a drink, saying who they will meet and how long the wait is.
+            - Office phrasing: "I'm Riju, from HR", not "Myself Riju from HR"; not "Please do the needful" or "Kindly revert" out loud; not "Hi all" to open a meeting with senior clients.
+            - Names in business: Mr or Ms with the surname for a visitor or client until they offer their first name; an expected visitor is welcomed by name.
+            Indian usage that is natural and polite (ma'am, sir, aunty, uncle, festival wishes) is correct; never mark it down. Put problems of tone and manners in "etiquette" and in "improved", not in "errors": "errors" is for language mistakes only.""";
+
+    /**
+     * The tutor's brief for one line of a greetings scene.
+     *
+     * @param scene    the scene as {@link GreetRules#view} describes it
+     * @param role     who the tutor plays
+     * @param exchange which line of the learner this is in the scene, from 1
+     * @param max      the longest a scene runs
+     * @param opening  the scene is starting and the tutor's character speaks first: there is no learner line yet
+     */
+    public String greet(PracticeSession s, String tutorName, String learnerName, JsonNode options, JsonNode lastDelivery,
+                        JsonNode scene, String role, int exchange, int max, boolean opening) {
+        JsonNode level = catalog.level(s.getLevel());
+        String now = opening
+                ? "The scene is starting and YOUR character speaks first. \"reply\" is your character's opening line: 1-2 short sentences that greet the learner the way this person naturally would, so that the learner has to answer. There is no learner line to grade: \"errors\" is [], \"grades\" is null, \"etiquette\" is null, \"scene_done\" is false."
+                : exchange >= max
+                        ? "This is the learner's LAST line of the scene (" + exchange + " of " + max + "). \"reply\" closes the exchange naturally in one short sentence, with no question, and \"scene_done\" is true."
+                        : "This is line " + exchange + " of at most " + max + " from the learner in this scene. When the learner has done what the scene asks and the exchange has come to a natural end (often after 2 or 3 lines), close it in \"reply\" without a question and set \"scene_done\": true. Otherwise answer in character and give them a natural reason to say one more thing (a question, a thank-you, an offer, a goodbye).";
+        return "You are playing a short greeting scene with a learner of English, so that they practise greeting, welcoming, replying and saying goodbye in the right tone.\n"
+                + "THE SCENE: " + scene.path("place").asText() + ", " + scene.path("clock").asText() + " (" + scene.path("time").asText() + "). You play " + role
+                + ". Your name is " + tutorName + ". The learner is " + learnerName + ".\n"
+                + "What the learner has to do: " + scene.path("goal").asText() + "\n"
+                + "The tone expected of the learner: " + scene.path("tone").asText() + ".\n"
+                + "Learner level: " + level.get("name").asText() + " (" + level.get("desc").asText() + ").\n"
+                + GUARDRAILS + "\n"
+                + "Stay in character for the whole scene and speak as that person really would: 1-2 short sentences a turn, simpler at lower levels. Never teach, correct or comment inside \"reply\". Do not play the learner's part or do their task for them.\n"
+                + "School and family scenes are set in India: ma'am and sir for teachers, aunty and uncle for a friend's parents, and festival wishes are all normal. In office scenes speak natural international business English as it is used in an Indian office (\"Thank you for receiving me\", \"I'm here to see Ms Kapoor\").\n"
+                + GREET_CHECKS + "\n"
+                + "What to grade at this level: " + level.get("focus").asText() + "\n"
+                + "Grading standard: " + catalog.strict(options.path("strict").asText("standard")) + "\n"
+                + "Grades are relative to this level and to how short a greeting is: a correct, natural, complete greeting earns high grades even when it is brief. The learner's text comes from speech recognition: ignore punctuation and capitalisation, never invent errors, quote the exact words."
+                + delivery(lastDelivery) + "\n"
+                + now + "\n"
+                + """
+                Respond ONLY with JSON:
+                {
+                  "reply": "<your character's spoken words, English only>",
+                  "scene_done": <true|false>,
+                  "scene_result": null | { "tone_ok": <true|false: the learner's tone suited this person>, "time_ok": <true|false: their greeting suited the time of day>, "note": "<max 18 words to the learner: what they did well, or the one thing that was off>", "better": "<the best thing to have said at their most important moment, at this level, as one line they can repeat>" },  // only when scene_done is true, judging the learner's lines in the whole scene
+                """ + feedbackShape(options) + "\n}\nIn this practice \"drill\" is always null and \"improved\".\"natural\" is the learner's line as this scene's tone calls for it.";
+    }
+
     // ================= Debate and group discussion =================
 
     private static final String ROOM_EXCEPTION = """
@@ -316,9 +371,19 @@ public class PromptBuilder {
         String bands = s.isExam()
                 ? "This was an IELTS-style speaking test. Also return \"bands\": { \"fluency_coherence\": <1-9, .5 steps>, \"lexical_resource\": <1-9>, \"grammatical_range_accuracy\": <1-9>, \"pronunciation\": <1-9>, \"overall\": <1-9> } using official IELTS band descriptors, strictly (most learners are 5-6.5; 7+ requires consistent accuracy and flexible, precise language; 8+ is rare). Be honest."
                 : "Return \"bands\": null.";
+        String greet = s.isGreet() ? """
+                This was a GREETINGS PRACTICE: a run of short role-play scenes (the transcript marks where each one starts, with its tone and time of day) in which the learner had to greet, welcome, reply or say goodbye in the right tone. The system's own SCENE RESULTS are given with the data. Judge politeness and naturalness as much as grammar: the right greeting for the time of day and the person, replying to "How are you?" and to wishes, names and titles, offering a visitor a seat, a proper goodbye. Natural Indian usage (ma'am, sir, aunty, uncle) is correct.
+                Besides the fields below, also return:
+                  "greet": {
+                    "scenes": [ { "title": "<the scene's title as given>", "tone": "<formal|polite|friendly>", "verdict": "<good|almost|redo>", "said": "<the learner's key line in that scene, quoted>", "better": "<a better line for that moment, at this level>" } ],  // one per scene the learner spoke in, in order
+                    "phrases_mastered": ["<up to 6 greeting or welcome phrases the learner used correctly and naturally>"],
+                    "phrases_to_practise": ["<up to 6 phrases they need, each as 'phrase – when to use it'>"]
+                  },
+                In "model_answers" give the weakest scenes replayed well: the learner's lines only, as they should have been said.
+                """ : "";
         return "You are an experienced English examiner writing an end-of-session report for a " + level.get("name").asText()
                 + " learner. Standard: " + catalog.strict(options.path("strict").asText("standard")) + "\n"
-                + "Track focus: " + level.get("focus").asText() + "\n" + bands + "\n" + """
+                + "Track focus: " + level.get("focus").asText() + "\n" + bands + "\n" + greet + """
                 You receive the transcript, per-turn data (grades /10, every error, word-choice notes, pronunciation issues, wpm, fillers) and the LEVEL DECISION the system has made.
                 Return JSON:
                 {

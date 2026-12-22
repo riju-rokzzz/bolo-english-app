@@ -35,6 +35,12 @@ coherence, pronunciation, fluency), remembers recurring weak points and steers t
   the discussion carries on if they stay silent, and it ends with their summary. Nothing is corrected during
   either; the report adds a verdict or a skills scorecard and the learner's share of the talk. Motions, topics and
   participant roles are in `catalog.json`.
+- **Greetings.** A mode of short role-play scenes: greeting a teacher, welcoming a visitor at the office, replying
+  to festival wishes, saying goodbye. A session is three scenes (five in the full practice), each a few lines
+  long, and the tutor plays the other person. Every scene opens with a card (where, when, who, the tone to use,
+  phrases to try) and closes with the line that would have fitted best. Each line is graded as usual, with
+  manners judged as well (the right greeting for the time of day and the person). These sessions do not count
+  towards the next level. The 26 situations are in `catalog.json` under `greet`; see `plan-feature-greetings.md`.
 - **Level promotion.** The learner's level is saved with the account. Every finished session is measured against
   the thresholds in `catalog.json` → `promotion`; three strong sessions in a row at the current level move the
   learner up one level (at Advanced they are told to pick a Proficient track instead). The report shows the move,

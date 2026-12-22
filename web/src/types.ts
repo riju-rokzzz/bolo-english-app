@@ -13,7 +13,7 @@ export type Tutor = {
 
 export type Level = { code: string; name: string; desc: string; focus: string }
 
-export type ModeId = 'free' | 'coach' | 'exam' | 'debate' | 'gd'
+export type ModeId = 'free' | 'coach' | 'exam' | 'debate' | 'gd' | 'greet'
 export type ProviderId = 'claude' | 'groq' | 'openai'
 export type VoiceSource = 'groq' | 'openai' | 'browser'
 export type Accent = 'indian' | 'neutral'
@@ -63,6 +63,8 @@ export type Catalog = {
   examTopics: Record<string, string>
   debate: { timeLimits: Record<string, number>; motions: RoomTopic[] }
   gd: { minutes: number; maxBeats: number; silenceSeconds: number; roles: Record<string, string>; topics: RoomTopic[] }
+  /** greetings practice; missing when the backend is older than the app */
+  greet?: GreetCatalog
   placement: { cefr: string; q: string }[]
   modes: Record<ModeId, { label: string; hint: string; preset: FeedbackOptions }>
   strictLabels: Record<string, string>
@@ -127,6 +129,7 @@ export type SessionView = {
   exam?: { part: number; turn: number; finished: boolean }
   placement?: { index: number; total: number }
   room?: RoomView
+  greet?: GreetView
   startedAt: string
   finishedAt?: string
   turns?: number
@@ -222,6 +225,7 @@ export type Report = {
   next_focus?: string
   debate?: DebateReport
   gd?: GdReport
+  greet?: GreetReport
   phrases?: string[]
   talk?: TalkStats
 }
@@ -239,6 +243,10 @@ export type TurnResponse = {
   placementResult?: PlacementResult
   /** debate and group discussion: the AI lines of this beat, in speaking order */
   utterances?: Utterance[]
+  /** greetings practice: the scene this line ended, with its verdict */
+  sceneDone?: SceneDone
+  /** greetings practice: the first line of the next scene, when the other person has it */
+  opening?: string
 }
 
 export type SteerResponse = { session: SessionView; reply: string }
@@ -277,6 +285,52 @@ export type Transcription = { text: string; pronunciation: Pron | null; pronunci
 
 /** A debate motion or a group discussion topic; the basic ones are offered to beginners. */
 export type RoomTopic = { id: string; text: string; basic: boolean }
+
+// ---- greetings practice ----
+
+export type GreetTone = 'formal' | 'polite' | 'friendly'
+export type GreetSetting = 'school' | 'family' | 'office'
+
+/** One situation of the catalog, as the picker needs it. */
+export type GreetSituation = { id: string; label: string; setting: GreetSetting; tone: GreetTone; minLevel: string; tracks: string[] }
+
+export type GreetCatalog = {
+  sceneCount: Record<string, number>
+  maxExchanges: number
+  /** the mixes a session can be: mixed, full, office */
+  options: Record<string, string>
+  settings: Record<GreetSetting, string>
+  tones: Record<GreetTone, string>
+  situations: GreetSituation[]
+}
+
+/** A scene as it is played: the situation at a time of day, with the phrases for the learner's level. */
+export type GreetScene = {
+  id: string
+  label: string
+  setting: GreetSetting
+  tone: GreetTone
+  /** who says the first word */
+  opens: 'learner' | 'tutor'
+  time: string
+  clock: string
+  place: string
+  /** who the tutor plays, as the learner sees them: "Your class teacher" */
+  who: string
+  goal: string
+  phrases: string[]
+}
+
+/** Where a greetings practice stands; `scene` is missing once every scene is done. */
+export type GreetView = { index: number; total: number; finished: boolean; scene?: GreetScene }
+
+export type SceneDone = { id: string; label: string; tone_ok: boolean; time_ok: boolean; note: string; better: string }
+
+export type GreetReport = {
+  scenes?: { title: string; tone?: string; verdict?: 'good' | 'almost' | 'redo'; said?: string; better?: string }[]
+  phrases_mastered?: string[]
+  phrases_to_practise?: string[]
+}
 
 /** One spoken line of an AI voice. */
 export type Utterance = { speaker: string; text: string }

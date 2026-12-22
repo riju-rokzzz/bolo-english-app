@@ -1,9 +1,11 @@
 package com.boloenglish.speech;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.boloenglish.ai.Provider;
 import com.boloenglish.ai.ProviderKeys;
+import com.boloenglish.ai.SarvamClient;
 import com.boloenglish.ai.SpeechClient;
 import com.boloenglish.auth.UserService;
 import com.boloenglish.catalog.Catalog;
@@ -34,15 +36,18 @@ import org.springframework.web.multipart.MultipartFile;
 public class SpeechController {
     private static final Logger log = LoggerFactory.getLogger(SpeechController.class);
     private static final int MAX_SPOKEN_TEXT = 4000;
+    private static final int MAX_CHECK_TEXT = 300;
 
     private final SpeechClient speech;
+    private final SarvamClient sarvam;
     private final UserService users;
     private final PromptBuilder prompts;
     private final Catalog catalog;
     private final Json json;
 
-    public SpeechController(SpeechClient speech, UserService users, PromptBuilder prompts, Catalog catalog, Json json) {
+    public SpeechController(SpeechClient speech, SarvamClient sarvam, UserService users, PromptBuilder prompts, Catalog catalog, Json json) {
         this.speech = speech;
+        this.sarvam = sarvam;
         this.users = users;
         this.prompts = prompts;
         this.catalog = catalog;
@@ -94,6 +99,32 @@ public class SpeechController {
                 out.put("pronunciationError", message.length() > 200 ? message.substring(0, 200) : message);
             }
         }
+        return out;
+    }
+
+    /**
+     * The "say it" check: the learner says a word or a sentence they were shown, Sarvam writes down what it
+     * heard, and each word of the target comes back marked as heard or not.
+     */
+    @PostMapping(path = "/check", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ObjectNode check(@AuthenticationPrincipal Jwt jwt, @RequestPart("file") MultipartFile file,
+                            @RequestParam String target, HttpServletRequest request) throws IOException {
+        users.current(jwt);
+        ProviderKeys keys = ProviderKeys.from(request);
+        if (keys.sarvam() == null) throw ApiException.badRequest("No Sarvam API key – open ⚙ Settings and paste it.");
+        String wanted = target.replaceAll("\\s+", " ").trim();
+        if (wanted.isEmpty() || wanted.length() > MAX_CHECK_TEXT) throw ApiException.badRequest("Nothing to check.");
+        byte[] wav = file.getBytes();
+        if (wav.length < 1000) throw ApiException.badRequest("That recording was too short.");
+
+        String heard = sarvam.transcribe(keys.sarvam(), wav);
+        SpokenCheck.Result result = SpokenCheck.compare(wanted, heard);
+        ObjectNode out = json.object();
+        out.put("target", wanted);
+        out.put("heard", heard);
+        out.put("match", result.match());
+        ArrayNode words = out.putArray("words");
+        for (SpokenCheck.Word word : result.words()) words.addObject().put("word", word.word()).put("ok", word.ok());
         return out;
     }
 

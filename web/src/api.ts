@@ -8,6 +8,7 @@ import type {
   FocusView,
   Heard,
   Keys,
+  SpokenCheck,
   LevelStatus,
   Me,
   SessionDetail,
@@ -61,7 +62,7 @@ for (const [name, old] of Object.entries(OLD_NAMES)) {
 }
 
 let token = read(TOKEN_KEY)
-let keys: Keys = { claude: '', groq: '', openai: '' }
+let keys: Keys = { claude: '', groq: '', openai: '', sarvam: '' }
 try {
   keys = { ...keys, ...JSON.parse(read(KEYS_KEY) ?? '{}') }
 } catch {
@@ -84,12 +85,12 @@ export const auth = {
 export const keyStore = {
   get: (): Keys => ({ ...keys }),
   set(next: Keys) {
-    keys = { claude: next.claude.trim(), groq: next.groq.trim(), openai: next.openai.trim() }
+    keys = { claude: next.claude.trim(), groq: next.groq.trim(), openai: next.openai.trim(), sarvam: (next.sarvam ?? '').trim() }
     write(KEYS_KEY, JSON.stringify(keys))
   },
 }
 
-type Options = { method?: string; json?: unknown; form?: FormData; withKeys?: boolean }
+type Options = { method?: string; json?: unknown; form?: FormData; withKeys?: boolean; withSarvam?: boolean }
 
 async function send(path: string, options: Options = {}): Promise<Response> {
   const headers: Record<string, string> = {}
@@ -100,6 +101,8 @@ async function send(path: string, options: Options = {}): Promise<Response> {
     if (keys.groq) headers['X-Groq-Key'] = keys.groq
     if (keys.openai) headers['X-OpenAI-Key'] = keys.openai
   }
+  // only the "say it" check uses Sarvam, so the key travels with nothing else
+  if (options.withSarvam && keys.sarvam) headers['X-Sarvam-Key'] = keys.sarvam
   let response: Response
   try {
     response = await fetch(BASE + path, {
@@ -184,6 +187,13 @@ export const api = {
     form.append('level', level)
     form.append('assess', String(assess))
     return json<Transcription>('/api/speech/transcribe', { form, withKeys: true })
+  },
+  /** The "say it" check: Sarvam writes down what it heard and the words of `target` come back marked. */
+  checkSpoken(wav: ArrayBuffer, target: string) {
+    const form = new FormData()
+    form.append('file', new Blob([wav], { type: 'audio/wav' }), 'speech.wav')
+    form.append('target', target)
+    return json<SpokenCheck>('/api/speech/check', { form, withSarvam: true })
   },
   async tts(text: string, slow: boolean, source: Exclude<VoiceSource, 'browser'>, tutorId: string): Promise<Blob> {
     return (await send('/api/speech/tts', { json: { text, slow, source, tutorId }, withKeys: true })).blob()

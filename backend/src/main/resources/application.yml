@@ -9,10 +9,10 @@ spring:
   datasource:
     # default: the Render Postgres database. The "prod" profile below builds its URL from DB_* variables instead.
     # previous H2 file database (username was "sa"):
-    # url: ${SPRING_DATASOURCE_URL:jdbc:h2:file:./data/boloenglish;MODE=PostgreSQL;AUTO_SERVER=TRUE}
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://dpg-dccgtqi9lscs7388b4v0-a.singapore-postgres.render.com:5432/boloenglishdb?sslmode=require}
-    username: ${SPRING_DATASOURCE_USERNAME:boloenglishuser}
-    password: ${SPRING_DATASOURCE_PASSWORD:wvjwFzXnehy3L0hzrf3E6HsDzzbk79tM}
+    url: ${SPRING_DATASOURCE_URL:jdbc:h2:file:./data/boloenglish;MODE=PostgreSQL;AUTO_SERVER=TRUE}
+    #url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://dpg-dccgtqi9lscs7388b4v0-a.singapore-postgres.render.com:5432/boloenglishdb?sslmode=require}
+    username: ${SPRING_DATASOURCE_USERNAME:sa}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
     hikari:
       # the hosted database drops idle connections, so keep the pool small, ping idle
       # connections every minute and retire each one after 10 minutes

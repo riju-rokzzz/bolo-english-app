@@ -40,10 +40,18 @@ export default function App() {
     }
   }, [attempt])
 
-  if (state.phase === 'loading') return <div className="splash">Loading…</div>
+  if (state.phase === 'loading')
+    return (
+      <div className="splash" role="status">
+        <img className="splash-logo" src="/icon.svg" alt="" />
+        <span className="spinner" aria-hidden="true" />
+        <span className="exp">Loading…</span>
+      </div>
+    )
   if (state.phase === 'error')
     return (
       <div className="splash">
+        <img className="splash-logo" src="/icon.svg" alt="" />
         <p>{state.message}</p>
         <button className="primary" onClick={() => setAttempt(attempt + 1)}>
           Try again

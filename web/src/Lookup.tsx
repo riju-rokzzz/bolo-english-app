@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from './api'
 import type { WordEntry } from './types'
+import { SayCheck } from './SayCheck'
 import { Say } from './ui'
 
 /** A word the learner tapped in the chat; `n` changes with every tap, so the same word can be asked for twice. */
@@ -20,10 +21,12 @@ type Props = {
   lang: string
   /** an exam or a level check is running: no help until it is over */
   off: boolean
+  /** a Sarvam key is saved: the word and its example can be said back and checked */
+  sayCheck: boolean
 }
 
 /** The "Look up a word" card: how a word is said and what it means, without leaving the conversation. */
-export function Lookup({ request, level, lang, off }: Props) {
+export function Lookup({ request, level, lang, off, sayCheck }: Props) {
   const [text, setText] = useState('')
   const [state, setState] = useState<State>({ status: 'idle' })
   // entries already fetched in this session, so looking a word up again costs nothing
@@ -133,6 +136,11 @@ export function Lookup({ request, level, lang, off }: Props) {
                     <Say text={entry.word} slow={false} label="🔊 hear it" />
                     <Say text={entry.word} label="🐢 slowly" />
                   </div>
+                  {sayCheck ? (
+                    <SayCheck key={entry.word} target={entry.word} />
+                  ) : (
+                    <div className="exp">Add a Sarvam AI key in ⚙ Settings to say the word and have it checked.</div>
+                  )}
                   <div className="gap">{entry.meaning}</div>
                   {entry.translation && (
                     <div className="translation">
@@ -144,6 +152,7 @@ export function Lookup({ request, level, lang, off }: Props) {
                     <div className="exp">
                       “{entry.example}”
                       <Say text={entry.example} slow={false} />
+                      {sayCheck && <SayCheck key={entry.example} target={entry.example} label="🎤 Say the sentence" />}
                     </div>
                   )}
                   {entry.tip && <div className="exp">💡 {entry.tip}</div>}

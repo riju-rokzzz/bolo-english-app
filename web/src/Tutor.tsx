@@ -32,7 +32,7 @@ import type {
   Utterance,
   VoiceSource,
 } from './types'
-import { Avatar, Say, SpeakContext, cap, gradeClass } from './ui'
+import { Avatar, Icon, Say, SpeakContext, cap, gradeClass, useTheme } from './ui'
 
 type Chip = { text: string; cls: string }
 
@@ -104,6 +104,7 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
   const [audioBroken, setAudioBroken] = useState(false)
   const [typed, setTyped] = useState('')
   const [controlsOpen, setControlsOpen] = useState(false)
+  const [theme, toggleTheme] = useTheme()
   // the word the learner last tapped in the chat, for the lookup card
   const [lookup, setLookup] = useState<LookupRequest | null>(null)
   const lookUp = useCallback((word: string, context: string) => setLookup((prev) => ({ word, context, n: (prev?.n ?? 0) + 1 })), [])
@@ -745,17 +746,35 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
           </div>
           {standing.nextName && standing.level === level && (
             <span className="streak" title={`Strong sessions in a row at ${standing.levelName}. ${standing.needed} move you up.`}>
-              ⭐ {standing.streak}/{standing.needed}
+              <Icon name="star" size={14} />
+              <span className="streak-dots" aria-hidden="true">
+                {Array.from({ length: standing.needed }, (_, i) => (
+                  <i key={i} className={i < standing.streak ? 'on' : ''} />
+                ))}
+              </span>
+              {standing.streak}/{standing.needed}
               <span className="streak-goal"> towards {standing.nextName}</span>
             </span>
           )}
           <div className="top-actions">
             <button type="button" className="ghost" onClick={() => setDialog({ type: 'history' })}>
-              🕘 <span>History</span>
+              <Icon name="history" /> <span className="label">History</span>
             </button>
             <button type="button" className="ghost" onClick={() => setDialog({ type: 'settings' })}>
-              ⚙ <span>Settings</span>
+              <Icon name="settings" /> <span className="label">Settings</span>
             </button>
+            <button
+              type="button"
+              className="ghost icon-only"
+              aria-label={theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'}
+              title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+              onClick={toggleTheme}
+            >
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+            </button>
+            <span className="me" title={`${me.user.name} · ${me.user.email}`} aria-hidden="true">
+              {(me.user.name.trim()[0] ?? '?').toUpperCase()}
+            </span>
           </div>
         </header>
 
@@ -770,13 +789,13 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
             </div>
             <div className="session-actions">
               <button type="button" className="controls-toggle" aria-expanded={controlsOpen} onClick={() => setControlsOpen(!controlsOpen)}>
-                ☰ Options
+                <Icon name="sliders" size={16} /> Options
               </button>
               <button type="button" disabled={!active || placement || finishing} onClick={() => void finish()}>
-                Finish &amp; report
+                <Icon name="flag" size={16} /> Finish &amp; report
               </button>
               <button type="button" className="primary" onClick={() => void begin('practice')}>
-                {session ? 'Restart' : 'Start session'}
+                <Icon name={session ? 'refresh' : 'play'} size={16} /> {session ? 'Restart' : 'Start session'}
               </button>
             </div>
           </div>
@@ -803,7 +822,7 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
                   ))}
                 </select>
                 <button type="button" title="Not sure of your level? Take a 5-minute spoken check" onClick={() => void begin('placement')}>
-                  🧭 Check
+                  <Icon name="compass" size={16} /> Check
                 </button>
               </div>
             </div>
@@ -869,15 +888,35 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
             {!session && items.length === 0 && (
               <div className="welcome">
                 <Avatar tutor={tutor} className="welcome-av" />
+                <span className="welcome-eyebrow">
+                  {catalog.modes[mode].label} · {catalog.levels.find((l) => l.code === level)?.name ?? level}
+                </span>
                 <h2>Practise speaking with {tutor.name}</h2>
                 <p>Choose a mode, your level and a scenario above. Then hold the mic button (or Space) and talk – typing works too.</p>
+                <ol className="welcome-steps">
+                  <li>
+                    <Icon name="mic" size={20} />
+                    <b>Speak</b>
+                    <span>Hold the mic and answer out loud.</span>
+                  </li>
+                  <li>
+                    <Icon name="chat" size={20} />
+                    <b>Get corrected</b>
+                    <span>Every turn shows your mistakes and a better way to say it.</span>
+                  </li>
+                  <li>
+                    <Icon name="chart" size={20} />
+                    <b>Move up</b>
+                    <span>Finish for a report. Strong sessions raise your level.</span>
+                  </li>
+                </ol>
                 {keys.claude || keys.groq || keys.openai ? (
-                  <button type="button" className="primary" onClick={() => void begin('practice')}>
-                    Start session
+                  <button type="button" className="primary big" onClick={() => void begin('practice')}>
+                    <Icon name="play" size={16} /> Start session
                   </button>
                 ) : (
                   <>
-                    <button type="button" className="primary" onClick={() => setDialog({ type: 'settings' })}>
+                    <button type="button" className="primary big" onClick={() => setDialog({ type: 'settings' })}>
                       Add your API key
                     </button>
                     <p className="exp">A free Groq key is enough. Keys stay on this device.</p>
@@ -900,6 +939,7 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
             lang={settings.myLang ?? 'none'}
             lookup={lookup}
             lookupOff={lookupOff}
+            sayCheck={!!keys.sarvam}
           />
         </main>
 
@@ -918,7 +958,21 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
             onPointerCancel={stopRec}
             onContextMenu={(e) => e.preventDefault()}
           >
-            {recording ? '● Listening…' : '🎤 Hold to talk'}
+            {recording ? (
+              <>
+                <span className="waves" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                Listening…
+              </>
+            ) : (
+              <>
+                <Icon name="mic" size={20} /> Hold to talk
+              </>
+            )}
           </button>
           {recording && roomLive && room?.type === 'debate' && room.timeLimit && <SpeakTimer limit={room.timeLimit} onExpire={stopRec} />}
           {gdLive && (
@@ -928,27 +982,42 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
               title={room?.phase === 'summary' ? 'End the discussion without giving a summary' : 'Let the others carry on without you'}
               onClick={pass}
             >
-              {room?.phase === 'summary' ? '⏭ Skip summary' : '⏭ Pass'}
+              <Icon name="skip" size={16} /> {room?.phase === 'summary' ? 'Skip summary' : 'Pass'}
             </button>
           )}
-          <input
-            id="text"
-            aria-label="Type your answer"
-            placeholder="…or type here and press Enter"
-            value={typed}
-            disabled={!canTalk}
-            onChange={(e) => {
-              // typing is taking the floor: the discussion waits
-              stopCountdown()
-              setTyped(e.target.value)
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && typed.trim()) {
+          <div className="composer">
+            <input
+              id="text"
+              aria-label="Type your answer"
+              placeholder="…or type here and press Enter"
+              value={typed}
+              disabled={!canTalk}
+              onChange={(e) => {
+                // typing is taking the floor: the discussion waits
+                stopCountdown()
+                setTyped(e.target.value)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && typed.trim()) {
+                  void sendUser(typed)
+                  setTyped('')
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="send"
+              aria-label="Send"
+              title="Send"
+              disabled={!canTalk || !typed.trim()}
+              onClick={() => {
                 void sendUser(typed)
                 setTyped('')
-              }
-            }}
-          />
+              }}
+            >
+              <Icon name="send" size={18} />
+            </button>
+          </div>
           <span id="status" role="status">
             {status || (busy ? 'Thinking…' : countdown !== null ? `Continues in ${countdown}…` : idleHint)}
           </span>

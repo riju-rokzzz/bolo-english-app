@@ -33,7 +33,7 @@ public class SecurityConfig {
     private static final String DEV_SECRET_PREFIX = "dev-only-secret";
 
     /** The learner's own provider keys travel in these headers on every AI request; they are never stored. */
-    public static final List<String> KEY_HEADERS = List.of("X-Claude-Key", "X-Groq-Key", "X-OpenAI-Key");
+    public static final List<String> KEY_HEADERS = List.of("X-Claude-Key", "X-Groq-Key", "X-OpenAI-Key", "X-Sarvam-Key");
 
     private final SecretKey jwtKey;
     private final List<String> corsOrigins;
@@ -81,7 +81,9 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(corsOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", KEY_HEADERS.get(0), KEY_HEADERS.get(1), KEY_HEADERS.get(2)));
+        List<String> headers = new java.util.ArrayList<>(List.of("Authorization", "Content-Type"));
+        headers.addAll(KEY_HEADERS);
+        config.setAllowedHeaders(headers);
         config.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

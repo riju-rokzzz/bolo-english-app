@@ -1,13 +1,13 @@
 {
-  "name": "Bolo English",
-  "short_name": "Bolo",
+  "name": "Horibol English",
+  "short_name": "Horibol",
   "description": "Practise spoken English with an AI tutor.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0f1115",
-  "theme_color": "#171a21",
+  "background_color": "#f3f6f8",
+  "theme_color": "#0b7285",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }

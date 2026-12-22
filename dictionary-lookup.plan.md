@@ -70,13 +70,30 @@ in the sentence it was tapped in.
    `types.ts`, `SidePanel.tsx`, `Tutor.tsx`, `styles.css`: the setting passed through and styled.
 6. `DictionaryFlowTest`: a translation comes back only after the learner chose a language.
 
+### "Say it": checking the word with Sarvam AI (added later)
+
+The learner can say the looked-up word, or its example sentence, and see whether it was understood.
+
+- Sarvam AI has no pronunciation scoring, so the check uses its speech recognition (`saaras:v4`, Indian English,
+  verbatim mode): Sarvam writes down what it heard and the app compares that with the target, word by word.
+- The result is "understood", or what was heard with the words that were not heard marked. It does not say which
+  sound was wrong, and a recogniser can still accept a slightly wrong pronunciation.
+- Backend: `SarvamClient` (speech to text), `SpokenCheck` (the comparison: case and punctuation ignored, order
+  counts, extra words ignored) and `POST /api/speech/check` (recording + target in; `heard`, `match` and the marked
+  words out).
+- The Sarvam key follows the same rule as the other keys: saved only on the learner's device (a new field in
+  Settings), sent in `X-Sarvam-Key` with the check request only, never stored or logged by the server.
+- Web: a `SayCheck` button under the word and after the example in the lookup card. Without a Sarvam key the card
+  shows a hint instead. Off during an exam and a level check, with the rest of the lookup.
+- Tests: `SpokenCheckTest` (the comparison) and `SpokenCheckFlowTest` (the route with a scripted Sarvam answer,
+  the missing key, the login, and the CORS header).
+
 ### Docs
 
 `README.md`: one line under "How it works" and the new route in the API table.
 
 ## Not in this version
 
-- "Try saying it": recording the word and checking the learner's pronunciation.
 - Saving looked-up words to a vocabulary list.
 - The full meaning, example and tip explained in the learner's own language (only the word itself is translated).
 

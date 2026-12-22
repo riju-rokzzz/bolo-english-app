@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError, api } from './api'
 import type { AuthResult, Catalog } from './types'
+import { Icon } from './ui'
 
 export function AuthScreen({ catalog, onSignedIn }: { catalog: Catalog; onSignedIn: (result: AuthResult) => void }) {
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -26,17 +27,40 @@ export function AuthScreen({ catalog, onSignedIn }: { catalog: Catalog; onSigned
 
   return (
     <div className="auth">
-      <form className="auth-card" onSubmit={submit}>
+      <section className="auth-hero">
         <div className="brand">
           <img className="logo" src="/icon.svg" alt="" />
-          <div>
-            <div className="name">{catalog.brand.name}</div>
-          </div>
+          <div className="name">{catalog.brand.name}</div>
         </div>
-        <p className="exp">
-          Practise spoken English with a tutor that listens, corrects you and remembers what you keep getting wrong.
-        </p>
-        <h2>{mode === 'login' ? 'Sign in' : 'Create your account'}</h2>
+        <h1>Speak English with confidence.</h1>
+        <p>Practise spoken English with a tutor that listens, corrects you and remembers what you keep getting wrong.</p>
+        <ul className="auth-points">
+          <li>
+            <Icon name="mic" size={20} />
+            <div>
+              <b>Talk, don't type</b>
+              <span>Hold the mic and have a real conversation, a debate or a group discussion.</span>
+            </div>
+          </li>
+          <li>
+            <Icon name="ear" size={20} />
+            <div>
+              <b>Corrections on every turn</b>
+              <span>Grammar, word choice, pronunciation and fluency, each scored out of 10.</span>
+            </div>
+          </li>
+          <li>
+            <Icon name="chart" size={20} />
+            <div>
+              <b>A level that moves with you</b>
+              <span>A report after each session, and strong sessions in a row take you up a level.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+      <form className="auth-card" onSubmit={submit}>
+        <h2>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
+        <p className="exp">{mode === 'login' ? 'Sign in to carry on where you left off.' : 'It takes a minute. Your sessions and level are saved to your account.'}</p>
         {mode === 'register' && (
           <label>
             Your name
@@ -63,7 +87,7 @@ export function AuthScreen({ catalog, onSignedIn }: { catalog: Catalog; onSigned
             {error}
           </div>
         )}
-        <button className="primary" disabled={busy}>
+        <button className="primary big" disabled={busy}>
           {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
         </button>
         <button

@@ -75,7 +75,10 @@ export type Catalog = {
 }
 
 /** The learner's own provider keys. They live on this device only and ride along with each AI request. */
-export type Keys = { claude: string; groq: string; openai: string }
+export type Keys = { claude: string; groq: string; openai: string; sarvam: string }
+
+/** What the "say it" check heard, with each word of the target marked. */
+export type SpokenCheck = { target: string; heard: string; match: boolean; words: { word: string; ok: boolean }[] }
 
 export type User = { id: number; email: string; name: string }
 

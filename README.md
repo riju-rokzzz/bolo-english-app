@@ -20,6 +20,10 @@ coherence, pronunciation, fluency), remembers recurring weak points and steers t
   Speech-to-text uses Groq Whisper (free) or OpenAI; the tutor's voice comes from Groq, OpenAI or the device.
 - **On the device.** Recording, conversion to WAV and the delivery analysis (pace, pauses, pitch, loudness) run in
   the app, so they cost nothing.
+- **Say it.** With an optional Sarvam AI key in Settings, the learner can say a looked-up word or its example
+  sentence. Sarvam's Indian-English speech recognition writes down what it heard and the app compares that with the
+  target, so the learner sees "understood" or which words were not heard. It checks whether the learner was
+  understood; it does not score individual sounds.
 - **Word lookup.** A card at the top of the side panel explains any word the learner types, or taps in a tutor
   message: how to say it (plain-letter respelling and IPA, playable at normal and slow speed), a meaning at their
   level, an example and a pronunciation tip, plus the word in the learner's own language (Bengali, Hindi and
@@ -110,7 +114,8 @@ npx cap sync
 ## API
 
 All routes are under `/api`. Everything except `auth` and `catalog` needs `Authorization: Bearer <token>`.
-AI routes read the learner's keys from `X-Claude-Key`, `X-Groq-Key` and `X-OpenAI-Key`.
+AI routes read the learner's keys from `X-Claude-Key`, `X-Groq-Key` and `X-OpenAI-Key`. The "say it" check reads
+the learner's Sarvam AI key from `X-Sarvam-Key`.
 
 | Route | Purpose |
 |---|---|
@@ -125,6 +130,7 @@ AI routes read the learner's keys from `X-Claude-Key`, `X-Groq-Key` and `X-OpenA
 | `GET /sessions`, `GET /sessions/{id}`, `DELETE /sessions/{id}` | History, one session, delete. |
 | `POST /speech/transcribe` | WAV in, text out (plus the optional OpenAI pronunciation check). |
 | `POST /speech/tts` | Text in, the tutor's voice out. |
+| `POST /speech/check` | A recording and the word or sentence the learner meant to say in; what Sarvam AI heard and each word marked heard or not out. Needs a Sarvam key. |
 | `POST /dictionary/lookup` | A word or short phrase in; how to say it, its meaning, an example and a pronunciation tip out. |
 
 ## Before real users

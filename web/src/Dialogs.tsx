@@ -94,6 +94,10 @@ export function SettingsDialog({ catalog, user, settings, keys, onSave, onTestVo
           OpenAI API key <span className="exp">(optional unless OpenAI powers the tutor: enables natural voice and pronunciation listening)</span>
           <input type="password" placeholder="sk-..." value={k.openai} onChange={(e) => setK({ ...k, openai: e.target.value })} autoComplete="off" />
         </label>
+        <label>
+          Sarvam AI key <span className="exp">(optional, dashboard.sarvam.ai: adds the “Say it” check to looked-up words)</span>
+          <input type="password" placeholder="sk_..." value={k.sarvam} onChange={(e) => setK({ ...k, sarvam: e.target.value })} autoComplete="off" />
+        </label>
       </fieldset>
 
       {!!catalog.languages?.length && (

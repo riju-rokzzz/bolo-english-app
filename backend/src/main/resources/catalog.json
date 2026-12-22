@@ -1,5 +1,5 @@
 {
-  "brand": { "name": "Bolo English" },
+  "brand": { "name": "Horibol English" },
   "tutors": [
     { "id": "priya", "name": "Priya", "gender": "f", "voice": "coral", "gvoice": "hannah", "skin": "#c98a5b", "hair": "#2b1b12", "style": "long", "extra": "bindi", "bg": "#fde68a" },
     { "id": "meera", "name": "Meera", "gender": "f", "voice": "nova", "gvoice": "autumn", "skin": "#8d5a3b", "hair": "#1a1a1a", "style": "bob", "extra": "glasses", "bg": "#a7f3d0" },

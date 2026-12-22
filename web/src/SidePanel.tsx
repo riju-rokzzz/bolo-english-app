@@ -33,9 +33,11 @@ type Props = {
   lookup: LookupRequest | null
   /** an exam or a level check is running: the word lookup is off as well */
   lookupOff: boolean
+  /** a Sarvam key is saved, so looked-up words can be said back and checked */
+  sayCheck: boolean
 }
 
-export function SidePanel({ focus, last, turns, options, pronOn, dimmed, level, lang, lookup, lookupOff }: Props) {
+export function SidePanel({ focus, last, turns, options, pronOn, dimmed, level, lang, lookup, lookupOff, sayCheck }: Props) {
   const r = last?.feedback
   const extra = last?.extra
   const grades = {
@@ -52,7 +54,7 @@ export function SidePanel({ focus, last, turns, options, pronOn, dimmed, level, 
 
   return (
     <aside>
-      <Lookup request={lookup} level={level} lang={lang} off={lookupOff} />
+      <Lookup request={lookup} level={level} lang={lang} off={lookupOff} sayCheck={sayCheck} />
       <div className={dimmed ? 'feedback dimmed' : 'feedback'} aria-hidden={dimmed}>
       <section>
         <h3>Working on</h3>

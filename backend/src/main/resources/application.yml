@@ -50,6 +50,12 @@ app:
   cors-origins: ${APP_CORS_ORIGINS:http://localhost:5173,http://localhost:4173,capacitor://localhost,https://localhost,http://localhost}
   # per user (or per IP when signed out) requests per minute on the AI and auth endpoints
   rate-limit-per-minute: ${APP_RATE_LIMIT_PER_MINUTE:40}
+  pronunciation:
+    # where the Python pronunciation service listens (python-service/), as a URL or as host:port.
+    # Empty: the sound-by-sound "say it" check is switched off and the apps do not offer it.
+    url: ${PRONUNCIATION_URL:}
+    # the secret the two services share; the same value as PRONUNCIATION_API_KEY on the pronunciation service
+    api-key: ${PRONUNCIATION_API_KEY:}
 
 ---
 spring:

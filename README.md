@@ -7,7 +7,8 @@ coherence, pronunciation, fluency), remembers recurring weak points and steers t
 |---|---|
 | `backend/` | Java 21 + Spring Boot API. Owns accounts, sessions, the tutor's prompts and grading logic, the weak-point memory, and every call to an AI provider. |
 | `web/` | React + TypeScript app (Vite). The same build is the website, the installable web app, and the Android / iOS apps (via Capacitor). |
-| `render.yaml` | Deployment blueprint for Render: database, API and web app. |
+| `python-service/` | The Python side. Today one package, `pronunciation`, that scores pronunciation sound by sound with a speech model. Optional: the backend calls it when `PRONUNCIATION_URL` is set. Its own `README.md` covers how it works, how to run it and how to deploy it. |
+| `render.yaml` | Deployment blueprint for Render: database, API and web app. The Python service has its own, `python-service/render.yaml`. |
 
 ## How it works
 
@@ -24,6 +25,11 @@ coherence, pronunciation, fluency), remembers recurring weak points and steers t
   sentence. Sarvam's Indian-English speech recognition writes down what it heard and the app compares that with the
   target, so the learner sees "understood" or which words were not heard. It checks whether the learner was
   understood; it does not score individual sounds.
+- **Say it, sound by sound.** When the server runs the pronunciation service, "Say it" uses that instead and needs
+  no key from the learner: the recording gets a score out of 100, each word is marked, and every sound that went
+  wrong is named in plain letters with what it sounded like and a tip ("th (as in think)" sounded like "t"). A
+  matter of accent, such as a rolled "r", is not counted as a mistake. The names and tips are in
+  `pronunciation-sounds.json`.
 - **Word lookup.** A card at the top of the side panel explains any word the learner types, or taps in a tutor
   message: how to say it (plain-letter respelling and IPA, playable at normal and slow speed), a meaning at their
   level, an example and a pronunciation tip, plus the word in the learner's own language (Bengali, Hindi and
@@ -78,6 +84,8 @@ Backend environment variables:
 | `APP_RATE_LIMIT_PER_MINUTE` | Requests per user per minute on sign-in and AI endpoints. | `40` |
 | `APP_JWT_TTL_HOURS` | How long a login lasts. | `168` |
 | `SPRING_PROFILES_ACTIVE=prod` | Switches to PostgreSQL, configured by `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`. | file database |
+| `PRONUNCIATION_URL` | Where the pronunciation service listens, as a URL or `host:port`. Empty switches the sound-by-sound check off. | empty |
+| `PRONUNCIATION_API_KEY` | The secret shared with the pronunciation service (the same variable is set there). | empty |
 | `PORT` | Port to listen on. | `8080` |
 
 Web build variable: `VITE_API_URL`, the backend's public URL (see `web/.env.example`). Leave it empty in development.
@@ -92,6 +100,9 @@ Web build variable: `VITE_API_URL`, the backend's public URL (see `web/.env.exam
    - `APP_CORS_ORIGINS` (on `boloenglish-api`): the web app's URL plus the mobile shells, for example
      `https://boloenglish-web.onrender.com,capacitor://localhost,https://localhost`.
 4. Redeploy `boloenglish-web` after setting `VITE_API_URL` (it is baked in at build time).
+5. Optional: deploy the pronunciation service from its own blueprint and point the API at it. See
+   `python-service/README.md`, "Deploy on Render". Leave `PRONUNCIATION_URL` and `PRONUNCIATION_API_KEY` empty
+   to run without it.
 
 The free plans are for trying it out: the API sleeps when idle and the free database expires after 30 days. Pick paid
 plans in `render.yaml` before real learners use it. The backend is a plain Docker image (`backend/Dockerfile`), so it
@@ -125,7 +136,7 @@ the learner's Sarvam AI key from `X-Sarvam-Key`.
 
 | Route | Purpose |
 |---|---|
-| `GET /catalog` | Levels, scenarios, topics, modes, tutors, model choices. |
+| `GET /catalog` | Levels, scenarios, topics, modes, tutors, model choices, and `features` (what this server can do, e.g. the pronunciation check). |
 | `POST /auth/register`, `POST /auth/login` | Create an account / sign in; returns a token. |
 | `GET /me`, `PUT /me/settings`, `DELETE /me/weak` | Profile and settings; forget weak points. |
 | `POST /sessions` | Start a practice session, exam or level check; returns the tutor's opening line. |
@@ -137,6 +148,7 @@ the learner's Sarvam AI key from `X-Sarvam-Key`.
 | `POST /speech/transcribe` | WAV in, text out (plus the optional OpenAI pronunciation check). |
 | `POST /speech/tts` | Text in, the tutor's voice out. |
 | `POST /speech/check` | A recording and the word or sentence the learner meant to say in; what Sarvam AI heard and each word marked heard or not out. Needs a Sarvam key. |
+| `POST /speech/pronunciation` | A recording and the word or sentence the learner meant to say in; a score, each word marked, and the sounds that went wrong with a tip out. Needs the pronunciation service; no learner key. |
 | `POST /dictionary/lookup` | A word or short phrase in; how to say it, its meaning, an example and a pronunciation tip out. |
 
 ## Before real users

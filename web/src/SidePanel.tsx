@@ -1,4 +1,4 @@
-import type { Extra, Feedback, FeedbackOptions, FocusView, GradeKey, Turn } from './types'
+import type { Extra, Feedback, FeedbackOptions, FocusView, GradeKey, SayMode, Turn } from './types'
 import { Lookup } from './Lookup'
 import type { LookupRequest } from './Lookup'
 import { Bar, Say, cap } from './ui'
@@ -33,8 +33,8 @@ type Props = {
   lookup: LookupRequest | null
   /** an exam or a level check is running: the word lookup is off as well */
   lookupOff: boolean
-  /** a Sarvam key is saved, so looked-up words can be said back and checked */
-  sayCheck: boolean
+  /** how looked-up words can be said back and checked; null when they cannot */
+  sayCheck: SayMode | null
 }
 
 export function SidePanel({ focus, last, turns, options, pronOn, dimmed, level, lang, lookup, lookupOff, sayCheck }: Props) {

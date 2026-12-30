@@ -8,6 +8,7 @@ import type {
   FocusView,
   Heard,
   Keys,
+  PronunciationCheck,
   SpokenCheck,
   LevelStatus,
   Me,
@@ -194,6 +195,13 @@ export const api = {
     form.append('file', new Blob([wav], { type: 'audio/wav' }), 'speech.wav')
     form.append('target', target)
     return json<SpokenCheck>('/api/speech/check', { form, withSarvam: true })
+  },
+  /** The "say it" check sound by sound, by the server's own pronunciation service: no key of the learner's is sent. */
+  checkPronunciation(wav: ArrayBuffer, target: string) {
+    const form = new FormData()
+    form.append('file', new Blob([wav], { type: 'audio/wav' }), 'speech.wav')
+    form.append('target', target)
+    return json<PronunciationCheck>('/api/speech/pronunciation', { form })
   },
   async tts(text: string, slow: boolean, source: Exclude<VoiceSource, 'browser'>, tutorId: string): Promise<Blob> {
     return (await send('/api/speech/tts', { json: { text, slow, source, tutorId }, withKeys: true })).blob()

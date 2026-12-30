@@ -27,6 +27,7 @@ import type {
   PlacementResult,
   RoomTopic,
   Report,
+  SayMode,
   SceneDone,
   SessionView,
   Settings,
@@ -85,6 +86,8 @@ function usableVoice(preferred: VoiceSource, keys: Keys): VoiceSource {
 export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: Me; onSignOut: () => void }) {
   const [settings, setSettings] = useState<Settings>(me.settings)
   const [keys, setKeys] = useState<Keys>(keyStore.get)
+  // "say it": the server's own pronunciation service when it has one; otherwise Sarvam, with the learner's key
+  const sayMode: SayMode | null = catalog.features?.pronunciation ? 'sounds' : keys.sarvam ? 'words' : null
   // the level is saved with the account; `standing` is the server's view of it and of the streak towards the next one
   // a backend from before levels were saved sends none: start at Intermediate with no progress to show
   const [standing, setStanding] = useState<LevelStatus>(
@@ -985,7 +988,7 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
               </div>
             )}
             {items.map((item) => (
-              <ChatBubble key={item.id} item={item} catalog={catalog} pronFix={settings.pronFix} sayCheck={!!keys.sarvam} onWord={lookupOff ? undefined : lookUp} />
+              <ChatBubble key={item.id} item={item} catalog={catalog} pronFix={settings.pronFix} sayCheck={sayMode} onWord={lookupOff ? undefined : lookUp} />
             ))}
           </div>
           <SidePanel
@@ -999,7 +1002,7 @@ export function TutorScreen({ catalog, me, onSignOut }: { catalog: Catalog; me: 
             lang={settings.myLang ?? 'none'}
             lookup={lookup}
             lookupOff={lookupOff}
-            sayCheck={!!keys.sarvam}
+            sayCheck={sayMode}
           />
         </main>
 
@@ -1170,8 +1173,8 @@ type BubbleProps = {
   item: ChatItem
   catalog: Catalog
   pronFix: boolean
-  /** a Sarvam key is saved: a scene's phrases can be said back and checked */
-  sayCheck: boolean
+  /** how a scene's phrases can be said back and checked; null when they cannot */
+  sayCheck: SayMode | null
   /** looks a tapped word up; missing while word help is off */
   onWord?: (word: string, context: string) => void
 }

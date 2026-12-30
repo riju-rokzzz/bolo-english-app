@@ -1865,6 +1865,25 @@ summary {
   margin-right: 6px;
 }
 
+.saycheck .ok {
+  color: var(--good);
+}
+
+/* the sentence again, each word in the colour of how it was said */
+.saycheck .said-words {
+  display: block;
+  font-weight: 600;
+}
+
+.saycheck .said-words .ok {
+  margin-right: 6px;
+}
+
+.saycheck .sound-issue {
+  display: block;
+  margin-top: 2px;
+}
+
 /* ---------- phones and narrow windows ---------- */
 
 @media (max-width: 860px) {

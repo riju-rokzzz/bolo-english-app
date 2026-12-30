@@ -1,0 +1,33 @@
+# Render Blueprint for the Python service alone (today: the pronunciation check).
+# Dashboard -> New -> Blueprint -> pick this repository -> Blueprint Path: python-service/render.yaml
+# See README.md in this folder, "Deploy on Render".
+services:
+  # A private service: it has no public address. Only services of the same Render workspace and region can
+  # reach it, at http://boloenglish-python:10000, and the API sends a shared secret with every call.
+  - type: pserv
+    name: boloenglish-python
+    runtime: docker
+    rootDir: python-service
+    # MUST be the region boloenglish-api runs in, or the API cannot reach it. It cannot be changed afterwards.
+    region: singapore
+    # 1 CPU / 2 GB. The model holds about 1.5 GB while it scores. The 512 MB plan is too small, also for the
+    # smaller model (README.md, "Choosing the model").
+    plan: 1c-2g
+    autoDeployTrigger: commit
+    # the image holds a 1.2 GB model: rebuild it only when this folder changes
+    buildFilter:
+      paths:
+        - python-service/**
+    envVars:
+      - key: PORT
+        value: 10000
+      # the secret boloenglish-api sends in X-Api-Key. After the first deploy, copy its value from this service's
+      # Environment page into PRONUNCIATION_API_KEY on boloenglish-api.
+      - key: PRONUNCIATION_API_KEY
+        generateValue: true
+      # one thread per CPU of the plan
+      - key: PRONUNCIATION_THREADS
+        value: 1
+      # recordings scored at the same time; each needs about 200 MB on top of the model
+      - key: PRONUNCIATION_MAX_CONCURRENCY
+        value: 1

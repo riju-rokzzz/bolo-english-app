@@ -1,0 +1,10 @@
+model
+tests
+.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+*.egg-info
+build
+render.yaml
+README.md

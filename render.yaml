@@ -21,6 +21,12 @@ services:
       # the web app's URL plus the two mobile shells; fill in once the web app has its URL
       - key: APP_CORS_ORIGINS
         sync: false
+      # the Python service that checks pronunciation, deployed on its own from python-service/render.yaml. Leave both empty to
+      # run without it. URL: http://boloenglish-python:10000 ; key: the value Render generated on that service.
+      - key: PRONUNCIATION_URL
+        sync: false
+      - key: PRONUNCIATION_API_KEY
+        sync: false
       - key: DB_HOST
         fromDatabase:
           name: boloenglish-db

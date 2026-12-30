@@ -74,6 +74,8 @@ export type Catalog = {
   languages?: { id: string; name: string; label: string }[]
   voices: string[]
   defaultSettings: Settings
+  /** what this server can do beyond the basics; missing when the backend is older than the app */
+  features?: { pronunciation: boolean }
 }
 
 /** The learner's own provider keys. They live on this device only and ride along with each AI request. */
@@ -81,6 +83,23 @@ export type Keys = { claude: string; groq: string; openai: string; sarvam: strin
 
 /** What the "say it" check heard, with each word of the target marked. */
 export type SpokenCheck = { target: string; heard: string; match: boolean; words: { word: string; ok: boolean }[] }
+
+/** A sound that went wrong, in plain letters: what it should be, what it sounded like (null: not heard), how to make it. */
+export type SoundIssue = { expected: string; heard: string | null; tip: string | null }
+
+/** The "say it" check sound by sound: a score out of 100 for the whole and for each word, with the sounds to work on. */
+export type PronunciationCheck = {
+  target: string
+  score: number
+  match: boolean
+  words: { word: string; score: number; ok: boolean; issues: SoundIssue[] }[]
+}
+
+/**
+ * How "say it" checks the learner: 'sounds' scores every sound with the server's own pronunciation service,
+ * 'words' marks the words Sarvam heard, with the learner's Sarvam key.
+ */
+export type SayMode = 'sounds' | 'words'
 
 export type User = { id: number; email: string; name: string }
 

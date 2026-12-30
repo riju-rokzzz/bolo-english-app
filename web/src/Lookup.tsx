@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from './api'
-import type { WordEntry } from './types'
+import type { SayMode, WordEntry } from './types'
 import { SayCheck } from './SayCheck'
 import { Say } from './ui'
 
@@ -21,8 +21,8 @@ type Props = {
   lang: string
   /** an exam or a level check is running: no help until it is over */
   off: boolean
-  /** a Sarvam key is saved: the word and its example can be said back and checked */
-  sayCheck: boolean
+  /** how the word and its example can be said back and checked; null when they cannot */
+  sayCheck: SayMode | null
 }
 
 /** The "Look up a word" card: how a word is said and what it means, without leaving the conversation. */
@@ -137,7 +137,7 @@ export function Lookup({ request, level, lang, off, sayCheck }: Props) {
                     <Say text={entry.word} label="🐢 slowly" />
                   </div>
                   {sayCheck ? (
-                    <SayCheck key={entry.word} target={entry.word} />
+                    <SayCheck key={entry.word} target={entry.word} mode={sayCheck} />
                   ) : (
                     <div className="exp">Add a Sarvam AI key in ⚙ Settings to say the word and have it checked.</div>
                   )}
@@ -152,7 +152,7 @@ export function Lookup({ request, level, lang, off, sayCheck }: Props) {
                     <div className="exp">
                       “{entry.example}”
                       <Say text={entry.example} slow={false} />
-                      {sayCheck && <SayCheck key={entry.example} target={entry.example} label="🎤 Say the sentence" />}
+                      {sayCheck && <SayCheck key={entry.example} target={entry.example} mode={sayCheck} label="🎤 Say the sentence" />}
                     </div>
                   )}
                   {entry.tip && <div className="exp">💡 {entry.tip}</div>}

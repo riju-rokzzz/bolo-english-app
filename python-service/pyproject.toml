@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "boloenglish-python-service"
+version = "1.0.0"
+description = "Bolo English - Python service (pronunciation scoring)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.30,<1",
+    "python-multipart>=0.0.9",
+    "numpy>=1.26,<3",
+    "onnxruntime>=1.18,<2",
+    "huggingface_hub>=0.24,<2",
+    "phonemizer>=3.3,<4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6"]
+
+# every top-level package of this folder is part of the service; a new one needs no change here
+[tool.setuptools.packages.find]
+exclude = ["tests*", "model*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["model: needs the real phoneme model and espeak-ng (set PRONUNCIATION_TEST_MODEL_DIR)"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI declares request parts as parameter defaults
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Form", "fastapi.Header"]

@@ -2,6 +2,15 @@
 backend/target/
 backend/data/
 
+# python service: the downloaded model and Python's leftovers
+python-service/model/
+python-service/.venv/
+python-service/*.egg-info/
+python-service/build/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
 # web
 web/node_modules/
 web/dist/

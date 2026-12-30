@@ -1,5 +1,5 @@
 import { SayCheck } from './SayCheck'
-import type { GreetCatalog, GreetReport, GreetScene, GreetSetting, GreetSituation, GreetView, SceneDone, Tutor } from './types'
+import type { GreetCatalog, GreetReport, GreetScene, GreetSetting, GreetSituation, GreetView, SayMode, SceneDone, Tutor } from './types'
 import { Avatar, Say } from './ui'
 
 const LADDER = ['A1', 'A2', 'B1', 'B2', 'C1']
@@ -97,8 +97,8 @@ type SceneCardProps = {
   total: number
   tutor: Tutor
   tones?: GreetCatalog['tones']
-  /** a Sarvam key is saved: each phrase can be said back and checked */
-  sayCheck: boolean
+  /** how each phrase can be said back and checked; null when it cannot */
+  sayCheck: SayMode | null
 }
 
 /** The card that opens a scene in the chat: where, when, who, what to do, and phrases to do it with. */
@@ -135,7 +135,7 @@ export function SceneCard({ scene, number, total, tutor, tones, sayCheck }: Scen
                 {!phrase.includes('___') && (
                   <>
                     <Say text={phrase} slow={false} />
-                    {sayCheck && <SayCheck target={phrase} />}
+                    {sayCheck && <SayCheck target={phrase} mode={sayCheck} />}
                   </>
                 )}
               </li>
